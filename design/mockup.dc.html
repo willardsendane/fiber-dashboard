@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rep tracker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+body{margin:0;background:#0B0D10}
+*{scrollbar-width:none}
+@keyframes grow{from{height:0}}
+@keyframes hitA{from{opacity:.85}to{opacity:0}}
+@keyframes hitB{from{opacity:.85}to{opacity:0}}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.95)}
+button:focus-visible{outline:3px solid #F5F1E8;outline-offset:2px}
+@keyframes washA{from{transform:translateY(-1150px) rotate(-50deg)}}
+@keyframes washB{from{transform:translateY(-1150px) rotate(60deg)}}
+@keyframes slam{from{transform:scale(2.2) rotate(14deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #0B0D10; color: #F5F1E8; font-family: Archivo, sans-serif; font-stretch: 88%; display: flex; flex-direction: column">
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ goGoals }}" aria-label="{{ weekLabel }}" style="position: absolute; z-index: 2; top: 10px; left: 12px; width: 366px; box-sizing: border-box; text-align: left; border-radius: 24px; background: #1C1F26; padding: 12px 18px 16px; box-shadow: 0 6px 10px rgba(0,0,0,.7); display: flex; flex-direction: column; gap: 9px">
+<span style="align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap"><span style="font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 28px; line-height: 32px">{{ earned }}<span style="font-size: 16px; font-weight: 500; font-stretch: 88%; letter-spacing: 0; padding-left: 3px; color: #D9C7A5"> of {{ target }}</span></span><span style="font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 500; color: #D9C7A5">{{ weekDeals }}</span></span>
+<span aria-hidden="true" style="align-self: stretch; height: 12px; border-radius: 6px; background: #343A47; overflow: hidden"><span style="display: block; height: 12px; border-radius: 6px; width: {{ weekPct }}; background: #4FA37A; transition: width .5s"></span></span>
+</button>
+<main style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; padding: 108px 12px 20px">
+<h1 style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0">Today</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{ open.deals }}" aria-label="{{ cardLabel.deals }}" style="border-radius: 24px; background: #1C1F26; padding: 17px 16px 19px; text-align: left; white-space: nowrap"><span style="display: flex; justify-content: space-between; align-items: center; font-size: 16px; line-height: 20px; font-weight: 600">Daily deal goal<span style="display: grid; color: #D9C7A5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></span></span><span style="display: block; margin-top: 10px; font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 58px; line-height: 58px">{{ n.deals }}<span style="font-size: 19px; padding-left: 4px; font-stretch: 88%; letter-spacing: 0; font-weight: 500; color: #D9C7A5"> of {{ goal.deals }}</span></span><span aria-hidden="true" style="display: block; margin-top: 12px; height: 10px; border-radius: 5px; background: #343A47; overflow: hidden"><span style="display: block; height: 10px; border-radius: 5px; width: {{ pct.deals }}; background: #4FA37A; transition: width .35s"></span></span><span style="display: block; margin-top: 10px; font-size: 16px; line-height: 20px; font-weight: 500; color: #D9C7A5">{{ sub.deals }}</span></button>
+<button onClick="{{ open.doors }}" aria-label="{{ cardLabel.doors }}" style="border-radius: 24px; background: #1C1F26; padding: 17px 16px 19px; text-align: left; white-space: nowrap"><span style="display: flex; justify-content: space-between; align-items: center; font-size: 16px; line-height: 20px; font-weight: 600">Daily knock goal<span style="display: grid; color: #D9C7A5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></span></span><span style="display: block; margin-top: 10px; font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 58px; line-height: 58px">{{ n.doors }}<span style="font-size: 19px; padding-left: 4px; font-stretch: 88%; letter-spacing: 0; font-weight: 500; color: #D9C7A5"> of {{ goal.doors }}</span></span><span aria-hidden="true" style="display: block; margin-top: 12px; height: 10px; border-radius: 5px; background: #343A47; overflow: hidden"><span style="display: block; height: 10px; border-radius: 5px; width: {{ pct.doors }}; background: #4FA37A; transition: width .35s"></span></span><span style="display: block; margin-top: 10px; font-size: 16px; line-height: 20px; font-weight: 500; color: #D9C7A5">{{ sub.doors }}</span></button>
+</div>
+<section aria-label="Log a door" style="margin-top: 8px">
+<div style="border-radius: 24px; background: #1C1F26; padding: 8px 8px 2px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column"><button onClick="{{ plus.doors }}" aria-label="Log a knock" style="position: relative; overflow: hidden; border-radius: 18px; background: #2A2F39; height: 126px; padding: 19px 4px 15px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span aria-hidden="true" style="position: absolute; inset: 0; background: #F5F1E8; opacity: 0; animation: {{ anim.doors }}"></span><span style="position: relative; display: grid"><svg width="48" height="48" viewBox="0 0 44 44" fill="none" stroke="#F5F1E8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 39V7a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v32M5 39h34M28 21v4"></path></svg></span><span style="position: relative; font-size: 16px; line-height: 20px; font-weight: 700; white-space: nowrap">Knock</span></button><button onClick="{{ open.doors }}" aria-label="{{ countLabel.doors }}" style="height: 44px; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; color: #D9C7A5; font-size: 15px; font-weight: 500"><span style="font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 20px; color: #F5F1E8; padding-right: 3px">{{ n.doors }}</span>today<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button></div>
+<div style="display: flex; flex-direction: column"><button onClick="{{ plus.tests }}" aria-label="Log a speed test" style="position: relative; overflow: hidden; border-radius: 18px; background: #2A2F39; height: 126px; padding: 19px 4px 15px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span aria-hidden="true" style="position: absolute; inset: 0; background: #F5F1E8; opacity: 0; animation: {{ anim.tests }}"></span><span style="position: relative; display: grid"><svg width="48" height="48" viewBox="0 0 44 44" fill="none" stroke="#F5F1E8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17c10-10 26-10 36 0M10 24c7-6.500 17-6.500 24 0M16 31c3.500-3 8.500-3 12 0M22 37.500v.1"></path></svg></span><span style="position: relative; font-size: 16px; line-height: 20px; font-weight: 700; white-space: nowrap">Speed test</span></button><button onClick="{{ open.tests }}" aria-label="{{ countLabel.tests }}" style="height: 44px; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; color: #D9C7A5; font-size: 15px; font-weight: 500"><span style="font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 20px; color: #F5F1E8; padding-right: 3px">{{ n.tests }}</span>today<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button></div>
+<div style="display: flex; flex-direction: column"><button onClick="{{ plus.deals }}" aria-label="Log a deal" style="position: relative; overflow: hidden; border-radius: 18px; background: #2A2F39; height: 126px; padding: 19px 4px 15px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span aria-hidden="true" style="position: absolute; inset: 0; background: #F5F1E8; opacity: 0; animation: {{ anim.deals }}"></span><span style="position: relative; display: grid"><svg width="48" height="48" viewBox="0 0 44 44" fill="none" stroke="#4FA37A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 5v34M31 12c-2-3-5-4-9-4-5 0-9 2-9 7 0 9 19 4 19 14 0 5-5 7-10 7s-8-2-10-5"></path></svg></span><span style="position: relative; font-size: 16px; line-height: 20px; font-weight: 700; white-space: nowrap">Deal</span></button><button onClick="{{ open.deals }}" aria-label="{{ countLabel.deals }}" style="height: 44px; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; color: #D9C7A5; font-size: 15px; font-weight: 500"><span style="font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 20px; color: #F5F1E8; padding-right: 3px">{{ n.deals }}</span>today<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></button></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; height: 42px; padding: 0 4px; font-size: 15px; font-weight: 600"><span aria-live="polite" style="color: #D9C7A5">{{ lastTap }}</span><button onClick="{{ undo }}" disabled="{{ noUndo }}" style="height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 500; color: {{ undoColor }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>Undo</button></div>
+</section>
+<h2 style="margin: 4px 4px 0; font-size: 20px; line-height: 26px; font-weight: 700">Training</h2>
+<sc-for list="{{ topics }}" as="t" hint-placeholder-count="4">
+<div style="border-bottom: 1px solid #2F3541">
+<button onClick="{{ t.toggle }}" aria-expanded="{{ t.open }}" style="width: 100%; min-height: 56px; padding: 0 6px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 17px; line-height: 22px; font-weight: 600"><span style="display: grid; color: #D9C7A5; transform: {{ t.turn }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"></path></svg></span>{{ t.title }}</button>
+<sc-if value="{{ t.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 2px 6px 16px 38px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 23px; color: #F5F1E8">
+<sc-if value="{{ t.isHearing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ objections }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 600; background: {{ o.bg }}; color: {{ o.ink }}">{{ o.name }}</button></sc-for></div>
+</sc-if>
+<sc-for list="{{ t.tips }}" as="p" hint-placeholder-count="3"><p style="margin: 0">{{ p }}</p></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</main>
+</sc-if>
+<sc-if value="{{ isGoals }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 14px"><button onClick="{{ goHome }}" aria-label="Back to main page" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #1C1F26; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></button><h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700">Goals</h1></div>
+<section style="border-radius: 24px; background: #1C1F26; color: #F5F1E8; padding: 16px 18px 18px">
+<h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 700">Your daily goals</h2>
+<div style="margin-top: 10px; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 14px 12px">
+<div><div style="font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -.03em; font-size: 29px; line-height: 34px; font-weight: 800; white-space: nowrap">{{ dayMoney }}</div><div style="font-size: 15px; line-height: 20px; font-weight: 600">commission</div></div>
+<div><div style="font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -.03em; font-size: 29px; line-height: 34px; font-weight: 800; white-space: nowrap">{{ dayDealsExact }}</div><div style="font-size: 15px; line-height: 20px; font-weight: 600">deals</div></div>
+<div><div style="font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -.03em; font-size: 29px; line-height: 34px; font-weight: 800; white-space: nowrap">{{ goal.doors }}</div><div style="font-size: 15px; line-height: 20px; font-weight: 600">knocks</div></div>
+<div><div style="font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -.03em; font-size: 29px; line-height: 34px; font-weight: 800; white-space: nowrap">{{ firstBy }}</div><div style="font-size: 15px; line-height: 20px; font-weight: 600">first knock</div></div>
+<div><div style="font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -.03em; font-size: 29px; line-height: 34px; font-weight: 800; white-space: nowrap">{{ goal.tests }}</div><div style="font-size: 15px; line-height: 20px; font-weight: 600">speed tests</div></div>
+<div><div style="font-variant-numeric: tabular-nums; font-stretch: 100%; letter-spacing: -.03em; font-size: 29px; line-height: 34px; font-weight: 800; white-space: nowrap">{{ hoursText }}</div><div style="font-size: 15px; line-height: 20px; font-weight: 600">knocking</div></div>
+</div>
+</section>
+<h2 style="margin: 6px 4px -4px; font-size: 20px; line-height: 26px; font-weight: 700">For the whole trip</h2>
+<section style="border-radius: 24px; background: #1C1F26; padding: 6px 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">Commission</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ target }}</div></div>
+<div style="display: flex; gap: 10px"><button onClick="{{ down.target }}" aria-label="Lower commission goal" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.target }}" aria-label="Raise commission goal" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div>
+</div><div style="height: 1px; background: #2F3541"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">Deals</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ need }}</div></div>
+<div style="display: flex; gap: 10px"><button onClick="{{ down.need }}" aria-label="Lower deal goal" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.need }}" aria-label="Raise deal goal" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div>
+</div><div style="height: 1px; background: #2F3541"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">Knocking days</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ days }}</div></div>
+<div style="display: flex; gap: 10px"><button onClick="{{ down.days }}" aria-label="Lower knocking days" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.days }}" aria-label="Raise knocking days" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div>
+</div><div style="height: 1px; background: #2F3541"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">Speed tests</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ testGoal }}</div></div>
+<div style="display: flex; gap: 10px"><button onClick="{{ down.testGoal }}" aria-label="Lower speed test goal" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.testGoal }}" aria-label="Raise speed test goal" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div>
+</div>
+<p style="margin: 0; padding: 0 0 14px; font-size: 15px; line-height: 21px; color: #D9C7A5">A knocking day is at least 4 hours of knocking.</p>
+</section>
+<h2 style="margin: 6px 4px -4px; font-size: 20px; line-height: 26px; font-weight: 700">What it takes</h2>
+<section style="border-radius: 24px; background: #1C1F26; padding: 14px 16px 16px">
+<div style="display: grid; grid-template-columns: 1fr 1fr; background: #0B0D10; border-radius: 24px; padding: 2px"><button onClick="{{ useGuess }}" aria-pressed="{{ isGuess }}" style="height: 44px; border-radius: 22px; font-size: 16px; font-weight: 600; background: {{ guessBg }}">Starting rate</button><button onClick="{{ useReal }}" aria-pressed="{{ isReal }}" style="height: 44px; border-radius: 22px; font-size: 16px; font-weight: 600; background: {{ realBg }}">My real rate</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 10px 0 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">Close rate</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ rate }}</div></div>
+<sc-if value="{{ isGuess }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 10px"><button onClick="{{ down.rate }}" aria-label="Lower close rate" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.rate }}" aria-label="Raise close rate" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div></sc-if>
+</div>
+<p style="margin: 2px 0 12px; font-size: 15px; line-height: 21px; color: #D9C7A5">{{ rateFrom }}</p>
+<p style="margin: 0; padding-top: 12px; border-top: 1px solid #2F3541; font-size: 17px; line-height: 24px; font-weight: 600">{{ takes }}</p>
+</section>
+<h2 style="margin: 6px 4px -4px; font-size: 20px; line-height: 26px; font-weight: 700">For each knocking day</h2>
+<section style="border-radius: 24px; background: #1C1F26; padding: 6px 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">First knock by</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ firstBy }}</div></div>
+<div style="display: flex; gap: 10px"><button onClick="{{ down.first }}" aria-label="Lower first knock time" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.first }}" aria-label="Raise first knock time" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div>
+</div><div style="height: 1px; background: #2F3541"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">Time knocking</div><div style="font-variant-numeric: tabular-nums; font-stretch: 112%; letter-spacing: -.02em; font-size: 32px; line-height: 38px; font-weight: 700">{{ hoursText }}</div></div>
+<div style="display: flex; gap: 10px"><button onClick="{{ down.hours }}" aria-label="Lower time knocking" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ up.hours }}" aria-label="Raise time knocking" style="width: 48px; height: 48px; border-radius: 50%; background: #2A2F39; border: 1px solid #3A4150; box-sizing: border-box; color: #F5F1E8; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div>
+</div>
+</section>
+<p style="margin: 0 4px; font-size: 16px; line-height: 22px; color: #D9C7A5">{{ mathLine }}</p>
+</main>
+</sc-if>
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<main style="flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 14px"><button onClick="{{ goHome }}" aria-label="Back to main page" style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #1C1F26; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"></path></svg></button><h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700">{{ d.name }}</h1></div>
+<div style="padding: 6px 4px 2px; display: flex; align-items: flex-end; justify-content: space-between; flex: none; height: 116px; box-sizing: border-box">
+<div><div style="font-size: 16px; line-height: 21px; color: #D9C7A5">{{ d.dayName }}</div><div style="font-variant-numeric: tabular-nums; font-stretch: 114%; letter-spacing: -.03em; font-weight: 800; font-size: 72px; line-height: 76px; white-space: nowrap">{{ d.picked }}<span style="font-size: 21px; padding-left: 5px; font-stretch: 88%; letter-spacing: 0; font-weight: 500; color: #D9C7A5">{{ d.ofDay }}</span></div></div>
+<sc-if value="{{ d.isToday }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 10px; padding-bottom: 10px"><button onClick="{{ d.minus }}" aria-label="Take one off" style="width: 56px; height: 56px; border-radius: 50%; background: #2A2F39; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path></svg></button><button onClick="{{ d.plus }}" aria-label="Add one" style="width: 56px; height: 56px; border-radius: 50%; background: #2A2F39; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M12 4v16"></path></svg></button></div></sc-if>
+</div>
+<section style="border-radius: 24px; background: #1C1F26; padding: 16px 16px 8px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 700">Every day of the trip</h2><sc-if value="{{ d.isDoors }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 7px; font-size: 15px; color: #D9C7A5"><span style="width: 16px; height: 14px; border-radius: 4px; background: linear-gradient(#5B6B82 0 5px, #0B0D10 5px 9px, #5B6B82 9px)"></span>deal</span></sc-if></div>
+<div style="margin-top: 14px; display: grid; grid-template-columns: {{ d.cols }}; gap: 6px"><sc-for list="{{ bars }}" as="b" hint-placeholder-count="6"><button onClick="{{ b.pick }}" disabled="{{ b.future }}" aria-label="{{ b.label }}" style="display: block"><span style="position: relative; display: block; height: 184px"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ b.goalH }}; border-radius: 26px; background: #2A2F39"></span><span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ b.h }}; border-radius: 26px; overflow: hidden; background: {{ b.bg }}; animation: {{ b.a }}; transition: height .35s cubic-bezier(.2,1.4,.4,1)"><sc-for list="{{ b.cuts }}" as="c" hint-placeholder-count="0"><span style="position: absolute; left: 0; right: 0; height: 4px; bottom: {{ c.y }}; background: #0B0D10"></span></sc-for></span></span><span style="display: block; text-align: center; font-size: 15px; line-height: 32px; font-weight: 600; color: {{ b.ink }}; white-space: nowrap">{{ b.n }}</span></button></sc-for></div>
+</section>
+<section style="border-radius: 24px; background: #1C1F26; padding: 14px 16px; display: flex; justify-content: space-between; gap: 10px; white-space: nowrap">
+<sc-for list="{{ d.stats }}" as="s" hint-placeholder-count="3"><div><div style="font-size: 15px; line-height: 20px; color: #D9C7A5">{{ s.k }}</div><div style="font-variant-numeric: tabular-nums; letter-spacing: -.02em; font-stretch: 100%; font-size: 25px; line-height: 32px; font-weight: 700">{{ s.v }}</div></div></sc-for>
+</section>
+<sc-if value="{{ d.showGaps }}" hint-placeholder-val="{{ false }}"><section style="border-radius: 24px; background: #1C1F26; padding: 16px">
+<h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 700">Knocks it took for each deal today</h2>
+<div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ d.gaps }}" as="g" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 22px"><span style="width: 52px; color: #D9C7A5">{{ g.k }}</span><span style="flex: 1"><span style="display: block; height: 22px; border-radius: 11px; min-width: 22px; width: {{ g.w }}; background: #4FA37A"></span></span><span style="width: 30px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700">{{ g.v }}</span></div></sc-for></div>
+</section></sc-if>
+<section style="border-radius: 24px; background: #1C1F26; padding: 4px 16px">
+<sc-for list="{{ d.rows }}" as="w" hint-placeholder-count="4"><div style="min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 16px; line-height: 21px; border-top: 1px solid {{ w.line }}"><span style="color: #D9C7A5">{{ w.k }}</span><span style="font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 700; white-space: nowrap">{{ w.v }}</span></div></sc-for>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ endParty }}" aria-label="Deal logged. Close" style="position: absolute; z-index: 3; inset: 0; width: 390px; height: 844px; background: rgba(2, 20, 9, .9); overflow: hidden; transform: none">
+<sc-for list="{{ bills }}" as="b" hint-placeholder-count="0">
+<span aria-hidden="true" style="position: absolute; top: 900px; left: {{ b.x }}; width: {{ b.w }}; animation: {{ b.anim }}">
+<svg viewBox="0 0 150 66" width="100%" style="display: block"><rect x="2" y="2" width="146" height="62" rx="9" fill="#8FF0A4" stroke="#0E3B1D" stroke-width="4"></rect><circle cx="75" cy="33" r="21" fill="#F2FFE9" stroke="#0E3B1D" stroke-width="3"></circle><path d="M67 30v2M83 30v2M66 39c5 7 13 7 18 0" stroke="#0E3B1D" stroke-width="4" stroke-linecap="round" fill="none"></path><path d="M14 16h18M14 50h18M118 16h18M118 50h18" stroke="#0E3B1D" stroke-width="5" stroke-linecap="round"></path></svg>
+</span>
+</sc-for>
+<span style="position: absolute; left: 15px; top: 260px; width: 360px; display: block; transform: rotate(-4deg)">
+<span style="display: block; animation: {{ slamAnim }}"><dc-import name="Bill" rep="{{ rep }}" hint-size="360px,154px"></dc-import></span>
+</span>
+<span style="position: absolute; left: 20px; right: 20px; top: 462px; display: block; text-align: center">
+<span style="display: block; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 72px; line-height: 72px">Deal {{ n.deals }}!</span>
+<span style="display: block; margin-top: 6px; font-size: 19px; line-height: 26px; font-weight: 600; color: #C8F7D2">{{ partyLine }}</span>
+</span>
+</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rep":{"editor":"text","default":"Zach"},"$preview":{"width":390,"height":844}}'>
+const M = {
+doors: { name: 'Knocks', one: 'Knock', color: '#F5F1E8', past: [74, 66] },
+tests: { name: 'Speed tests', one: 'Speed test', color: '#F5F1E8', past: [14, 11] },
+deals: { name: 'Deals', one: 'Deal', color: '#F5F1E8', past: [6, 4] }
+};
+// Sample tips. Replace with the ones Dane checks in the playbook sheet.
+const TIPS = [
+{ id: 'card', title: 'I’m stuck at card on file', tips: ['Bring it up early so it isn’t a surprise.', 'Remind them nothing is charged until service starts.', 'Hand them the phone, look away and stay quiet while they type.', '“You enter it yourself. I never see it or write it down.”'] },
+{ id: 'hear', title: 'I keep hearing…', tips: [] },
+{ id: 'home', title: 'I keep knocking and no one’s home', tips: ['Mark the street and hit it again at a different time of day.', 'Split the day into four quarters and start fresh each one.', 'Grade the day on pitches and speed tests, not sales.'] },
+{ id: 'open', title: 'I am clunky on my opener', tips: ['Start friendly, and let them answer you.', 'Say you’ll be quick and it’s worth their time.', '“I know, you weren’t expecting anybody.”', 'Point out one specific thing you notice about their home.'] }
+];
+const HEAR = [
+['Not interested', ['“I’ll show you this and I’ll be out of your hair.”']],
+['Ask my spouse', ['Agree they should decide together. Reserve the spot while they talk it over.']],
+['Is this a scam?', ['“Fair question. Here’s what I can show you.” Then give proof they can look up.']],
+['It’s a hassle', ['Techs do most of the work outside, and the Wi-Fi is running before they leave.']]
+];
+const LIMITS = { target: [500, 500, 50000], need: [1, 5, 200], days: [1, 3, 10], testGoal: [5, 5, 300], first: [15, 480, 1140], hours: [30, 240, 720], rate: [1, 2, 40] };
+// Sample history for a rep with past trips.
+// Finished days: knocks before each deal, in order. Each deal shows as a green line in that day's bar.
+const PAST_GAPS = [[9, 14, 6, 17, 11, 8], [18, 12, 21, 10]];
+const HISTORY = { doors: 500, deals: 45 };
+const cash = (x) => '$' + Math.round(x).toLocaleString('en-US');
+class Component extends DCLogic {
+state = { screen: 'home', metric: 'doors', day: 2, n: { doors: 45, tests: 8, deals: 3 }, gaps: [16, 8, 12], since: 9, past: [], last: '', taps: { doors: 0, tests: 0, deals: 0 }, topic: '', heard: 0, party: 0, partyOn: false, target: 6000, need: 30, days: 6, testGoal: 60, first: 840, hours: 300, rate: 7, real: false };
+componentWillUnmount() { clearTimeout(this.pt); }
+bump(k, by) {
+this.setState((s) => {
+if (s.n[k] + by < 0) return null;
+let since = s.since, gaps = s.gaps;
+if (k === 'doors' && (by > 0 || since > 0)) since += by;
+else if (k === 'doors' && gaps.length) { const l = gaps.map((g) => g > 0).lastIndexOf(true); gaps = gaps.map((g, i) => (i === l ? g - 1 : g)); }
+if (k === 'deals' && by > 0) { gaps = gaps.concat(since); since = 0; }
+if (k === 'deals' && by < 0 && gaps.length) { since += gaps[gaps.length - 1]; gaps = gaps.slice(0, -1); }
+return { n: { ...s.n, [k]: s.n[k] + by }, since, gaps, last: M[k].one + (by > 0 ? ' logged' : ' removed'), taps: { ...s.taps, [k]: s.taps[k] + (by > 0 ? 1 : 0) }, past: s.past.concat({ n: s.n, since: s.since, gaps: s.gaps }).slice(-50) };
+});
+if (k === 'deals' && by > 0) {
+this.setState((s) => ({ party: s.party + 1, partyOn: true }));
+clearTimeout(this.pt);
+this.pt = setTimeout(() => this.setState({ partyOn: false }), 3200);
+}
+}
+undo() {
+this.setState((s) => { const p = s.past[s.past.length - 1]; return p ? { ...p, last: 'Last tap undone', past: s.past.slice(0, -1) } : null; });
+}
+nudge(key, dir) {
+const [by, lo, hi] = LIMITS[key];
+this.setState((s) => ({ [key]: Math.min(hi, Math.max(lo, s[key] + by * dir)) }));
+}
+renderVals() {
+const s = this.state, n = s.n, keys = Object.keys(M);
+const per = (f) => Object.fromEntries(keys.map((k) => [k, f(k)]));
+const all = (k) => M[k].past.concat(n[k]);
+const sum = (k) => all(k).reduce((a, b) => a + b, 0);
+const need = s.need, each = s.target / need, dayDeals = Math.ceil(need / s.days), closeRate = s.real ? (HISTORY.deals / HISTORY.doors) * 100 : s.rate, step = Math.round(100 / closeRate), dayDoors = Math.ceil((need / s.days) * step), dayTests = Math.ceil(s.testGoal / s.days), dayMoney = s.target / s.days;
+const goal = { doors: dayDoors, deals: dayDeals, tests: dayTests };
+const tripGoal = { doors: need * step, deals: need, tests: s.testGoal };
+const earned = sum('deals') * each, dealsLeft = Math.max(0, need - sum('deals')), daysLeft = s.days - 2;
+const plus = per((k) => () => this.bump(k, 1)), minus = per((k) => () => this.bump(k, -1));
+const go = (screen) => () => this.setState({ screen });
+const k = s.metric, m = M[k], d = all(k), g = goal[k];
+const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
+const barTop = Math.max(g, ...d, 1), px = (x) => Math.round((x / barTop) * 184);
+const runs = PAST_GAPS.concat([s.gaps]);
+const HOURS = 160 / 60; // sample time knocking today, 2h 40m
+const oneIn = (a, b) => (b ? '1 in ' + Math.round(a / b) : 'None yet');
+const rows = {
+doors: [['Since your last deal', s.since + ' knocks'], ['Your pace today', Math.round(n.doors / HOURS) + ' an hour'], ['Knocks that close this trip', oneIn(sum('doors'), sum('deals'))], ['Time knocking today', '2h 40m'], ['Left to count as a knocking day', '1h 20m'], ['First knock', '2:05 PM']],
+tests: [['Knocks that get a speed test', oneIn(sum('doors'), sum('tests'))], ['Speed tests per deal', sum('deals') ? Math.round((sum('tests') / sum('deals')) * 10) / 10 : 'None yet'], ['Left to hit today’s goal', Math.max(0, dayTests - n.tests)], ['Left to hit the trip goal', Math.max(0, s.testGoal - sum('tests'))]],
+deals: [['Commission today', cash(n.deals * each) + ' of ' + cash(dayMoney)], ['Commission this trip', cash(earned) + ' of ' + cash(s.target)], ['Deals left this trip', dealsLeft], ['Knocking days left, with today', daysLeft], ['Close rate this trip', pctOf(sum('deals'), sum('doors'))]]
+}[k];
+const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ab = s.party % 2 ? 'washA' : 'washB';
+return {
+rep: this.props.rep ?? 'Zach',
+isHome: s.screen === 'home', isGoals: s.screen === 'goals', isDetail: s.screen === 'detail',
+goHome: go('home'), goGoals: go('goals'),
+n, goal, plus, minus,
+earned: cash(earned), target: cash(s.target), days: s.days, need, testGoal: s.testGoal, rate: Math.round(closeRate) + '%', isGuess: !s.real, isReal: s.real, guessBg: s.real ? 'transparent' : '#414A5A', realBg: s.real ? '#414A5A' : 'transparent', useGuess: () => this.setState({ real: false }), useReal: () => this.setState({ real: true }),
+rateFrom: s.real ? HISTORY.deals + ' deals from ' + HISTORY.doors + ' knocks on past trips' : 'Assumed until there are real numbers', step, takes: 'About 1 deal every ' + step + ' knocks. So ' + Math.round((need / s.days) * 10) / 10 + ' deals a day takes about ' + dayDoors + ' knocks.',
+dayMoney: cash(dayMoney), dayDealsExact: Math.round((need / s.days) * 10) / 10,
+firstBy: ((Math.floor(s.first / 60) + 11) % 12) + 1 + ':' + String(s.first % 60).padStart(2, '0') + (s.first < 720 ? ' AM' : ' PM'), hoursText: Math.floor(s.hours / 60) + 'h' + (s.hours % 60 ? ' 30m' : ''),
+weekDeals: sum('deals') + ' of ' + need + ' deals', weekPct: Math.min(100, (earned / s.target) * 100) + '%',
+weekLabel: cash(earned) + ' of ' + cash(s.target) + ' this trip. Open goals',
+mathLine: 'Daily goals are your trip goals divided by ' + s.days + ' knocking days. Hitting both means about ' + cash(each) + ' a deal.',
+up: Object.fromEntries(Object.keys(LIMITS).map((x) => [x, () => this.nudge(x, 1)])), down: Object.fromEntries(Object.keys(LIMITS).map((x) => [x, () => this.nudge(x, -1)])),
+pct: per((x) => Math.min(100, goal[x] ? (n[x] / goal[x]) * 100 : 0) + '%'),
+cardLabel: { deals: n.deals + ' of ' + goal.deals + ' deals today. Open deals', doors: n.doors + ' of ' + goal.doors + ' knocks today. Open knocks' }, countLabel: per((x) => n[x] + ' today. Open ' + M[x].name.toLowerCase()),
+bars: Array.from({ length: s.days }, (_, i) => { let c = 0; const now = i === 2, full = i > 2 ? 0 : px(d[i]); return { n: now ? 'Today' : i + 1, ink: i === s.day ? '#F5F1E8' : '#D9C7A5', goalH: px(g) + 'px', h: full + 'px', bg: now ? '#4FA37A' : '#5B6B82', a: 'grow .5s cubic-bezier(.2,.9,.3,1) ' + i * 70 + 'ms backwards', cuts: k !== 'doors' ? [] : (runs[i] || []).map((q) => { const y = px((c += q)) - 4; return { y: (full - y < 9 ? full - 15 : y) + 'px' }; }), future: i > 2, label: 'Day ' + (i + 1) + (i > 2 ? ', not yet' : ', ' + d[i]), pick: () => this.setState({ day: i }) }; }),
+sub: { deals: cash(n.deals * each) + ' of ' + cash(dayMoney), doors: s.since + ' since last deal' },
+open: per((x) => () => this.setState({ screen: 'detail', metric: x, day: 2 })),
+anim: per((x) => (s.taps[x] ? (s.taps[x] % 2 ? 'hitA' : 'hitB') + ' .45s ease-out' : 'none')),
+lastTap: s.last || 'Tap to log it', undo: () => this.undo(), noUndo: !s.past.length, undoColor: s.past.length ? '#F5F1E8' : '#8F8878',
+topics: TIPS.map((t) => { const open = s.topic === t.id; return { title: t.title, open, isHearing: t.id === 'hear', turn: open ? 'rotate(180deg)' : 'none', tips: t.id === 'hear' ? HEAR[s.heard][1] : t.tips, toggle: () => this.setState({ topic: open ? '' : t.id }) }; }),
+objections: HEAR.map(([name], i) => ({ name, on: s.heard === i, bg: s.heard === i ? '#F5F1E8' : '#2F3541', ink: s.heard === i ? '#0B0D10' : '#F5F1E8', pick: () => this.setState({ heard: i }) })),
+d: { name: m.name, picked: d[s.day], ofDay: g ? 'of ' + g : '', isToday: s.day === 2, isDoors: k === 'doors', dayName: s.day === 2 ? 'Today, day 3' : 'Day ' + (s.day + 1), plus: plus[k], minus: minus[k], cols: 'repeat(' + s.days + ', minmax(0, 1fr))',
+stats: [{ k: 'Trip total', v: g ? sum(k) + ' of ' + tripGoal[k] : sum(k) }, { k: 'Daily average', v: Math.round(((m.past[0] + m.past[1]) / 2) * 10) / 10 }, { k: 'Best day', v: Math.max(...d) }],
+showGaps: k === 'deals' && s.gaps.length > 0, gaps: s.gaps.map((q, i) => ({ k: 'Deal ' + (i + 1), v: q, w: (q / Math.max(...s.gaps, 1)) * 100 + '%' })),
+rows: rows.map(([a, b], i) => ({ k: a, v: b, line: i ? '#2F3541' : 'transparent' })) },
+party: s.partyOn, endParty: () => { clearTimeout(this.pt); this.setState({ partyOn: false }); },
+slamAnim: 'slam .45s cubic-bezier(.2,1.3,.4,1) .25s both',
+partyLine: cash(n.deals * each) + (n.deals >= dayDeals ? ' today. Daily goal hit!' : ' today, ' + (dayDeals - n.deals) + ' more to hit your goal'),
+bills: calm ? [] : Array.from({ length: 22 }, (_, i) => ({ x: ((i * 83) % 380) - 60 + 'px', w: 110 + ((i * 37) % 70) + 'px', anim: (i % 2 ? ab : ab === 'washA' ? 'washB' : 'washA') + ' ' + (1.3 + ((i * 13) % 9) / 10) + 's cubic-bezier(.35,.1,.7,.9) ' + (i % 11) * 0.09 + 's backwards' }))
+};
+}
+}
+</script>
+</body>
+</html>
