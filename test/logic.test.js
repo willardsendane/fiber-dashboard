@@ -11,7 +11,7 @@ test('commission goal decides the deals, and every step rounds up', () => {
   assert.equal(p.trip.deal, 27); // 6000 / 225 = 26.67
   assert.equal(p.daily.deal, 5); // 27 / 6 = 4.5
   assert.equal(p.knocksPerDeal, 15); // 100 / 7 = 14.29
-  assert.deepEqual(p.daily, { knock: 75, test: 10, deal: 5 });
+  assert.deepEqual(p.daily, { knock: 75, test: 0, deal: 5 });
   assert.equal(p.money, 1000);
 });
 
@@ -96,4 +96,16 @@ test('a new date is noticed, and times read well', () => {
   assert.equal(L.clockAt(T0 + 5 * MIN), '2:05 PM');
   assert.equal(L.clock(720), '12:00 PM');
   assert.equal(L.span(160), '2h 40m');
+});
+
+test('speed test goal is optional and starts at the number of deals', () => {
+  let s = L.newState();
+  assert.equal(L.plan(s).trip.test, 0);
+  s = { ...s, goals: { ...s.goals, testsOn: true } };
+  assert.equal(L.plan(s).trip.test, 27);
+  assert.equal(L.plan(s).daily.test, 5);
+  s = L.stepGoal(s, 'commission', 1);
+  assert.equal(L.plan(s).trip.test, 29); // follows the deals until the rep changes it
+  s = L.stepGoal(s, 'tests', 1);
+  assert.equal(L.plan(L.stepGoal(s, 'commission', 1)).trip.test, 30);
 });

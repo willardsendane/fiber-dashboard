@@ -53,6 +53,7 @@ function App({ saved }) {
     remove(type) { setS((q) => L.removeTap(q, type)); setLast((l) => ({ ...l, text: KINDS[type].button + ' removed', type: '' })); },
     undo() { setS(L.undo); setLast((l) => ({ ...l, text: 'Last tap undone', type: '' })); },
     step: (key, dir) => setS((q) => L.stepGoal(q, key, dir)),
+    testsOn: (on) => setS((q) => ({ ...q, goals: { ...q.goals, testsOn: on } })),
     useReal: (on) => setS((q) => ({ ...q, goals: { ...q.goals, useReal: on } })),
     name: (rep) => setS((q) => ({ ...q, rep })),
     start() { setS((q) => ({ ...q, started: true })); go(''); scrollTo(0, 0); },
@@ -169,7 +170,7 @@ function details(kind, s, p, now, day, isToday) {
   if (kind === 'test') return [
     ['Knocks that get a speed test', oneIn(all('knock'), all('test'))],
     ['Speed tests per deal', all('deal') ? L.up(all('test') / all('deal')) : 'No deals yet'],
-    ...(s.goals.tests ? [...(isToday ? [['Left to hit today’s goal', Math.max(0, p.daily.test - on('test'))]] : []), ['Left to hit the trip goal', Math.max(0, s.goals.tests - all('test'))]] : []),
+    ...(p.trip.test ? [...(isToday ? [['Left to hit today’s goal', Math.max(0, p.daily.test - on('test'))]] : []), ['Left to hit the trip goal', Math.max(0, p.trip.test - all('test'))]] : []),
   ];
   return [
     [isToday ? 'Commission today' : 'Commission that day', L.money(on('deal') * s.dealPay) + ' of ' + L.money(p.money)],
@@ -181,17 +182,22 @@ function details(kind, s, p, now, day, isToday) {
 }
 
 function Goals({ s, p, act }) {
-  const g = s.goals, [sure, setSure] = useState(false);
+  const g = s.goals, [sure, setSure] = useState(false), [more, setMore] = useState(g.testsOn);
   const Step = (key, label, value, less = 'Lower', more = 'Raise') => html`<div class="row step"><span><span class="sand">${label}</span><span class="num">${value}</span></span>
-    <span><button class="round" aria-label="${less} ${label.toLowerCase()}" disabled=${g[key] <= L.LIMITS[key][1]} onClick=${() => act.step(key, -1)}><${Icon} d=${MINUS} size=20 w=3 /></button><button class="round" aria-label="${more} ${label.toLowerCase()}" disabled=${g[key] >= L.LIMITS[key][2]} onClick=${() => act.step(key, 1)}><${Icon} d=${PLUS} size=20 w=3 /></button></span></div>`;
+    <span><button class="round" aria-label="${less} ${label.toLowerCase()}" disabled=${(key === 'tests' ? value : g[key]) <= L.LIMITS[key][1]} onClick=${() => act.step(key, -1)}><${Icon} d=${MINUS} size=20 w=3 /></button><button class="round" aria-label="${more} ${label.toLowerCase()}" disabled=${(key === 'tests' ? value : g[key]) >= L.LIMITS[key][2]} onClick=${() => act.step(key, 1)}><${Icon} d=${PLUS} size=20 w=3 /></button></span></div>`;
   const day = (v, k) => html`<div><b>${v}</b><span>${k}</span></div>`;
   return html`<main class="stack">
     ${s.started ? html`<${Back} title="Goals" />` : html`<div class="head"><h1>Set your trip goals</h1></div>`}
     <label class="card field">Your first name<input id="rep-name" autocomplete="off" maxlength="14" value=${s.rep} onInput=${(e) => act.name(e.target.value)} /></label>
     <section class="card daily"><h2>Your daily goals</h2><div>
-      ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(p.daily.test, 'speed tests')}${day(L.span(g.hours), 'knocking')}</div></section>
+      ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(L.span(g.hours), 'knocking')}${g.testsOn ? day(p.daily.test, 'speed tests') : null}</div></section>
     <h2 class="sect">For the whole trip</h2>
-    <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span></div>${Step('days', 'Knocking days', g.days)}${Step('tests', 'Speed tests', g.tests)}</section>
+    <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span></div>${Step('days', 'Knocking days', g.days)}</section>
+    <section class="card extra">
+      <button class="row" aria-expanded=${String(more)} onClick=${() => setMore(!more)}><span>Additional metrics<span class="sand">Optional</span></span><${Icon} d="m5 9 7 7 7-7" size=20 w=2.8 /></button>
+      ${more ? html`<div><label class="row"><span>Set a speed test goal</span><input class="switch" type="checkbox" role="switch" checked=${g.testsOn} onChange=${(e) => act.testsOn(e.target.checked)} /></label>
+        ${g.testsOn ? Step('tests', 'Speed tests', L.testGoal(s)) : null}</div>` : null}
+    </section>
     <h2 class="sect">What it takes</h2>
     <section class="card pad stack">
       <div class="seg"><button aria-pressed=${String(!p.usingReal)} onClick=${() => act.useReal(false)}>Starting rate</button><button aria-pressed=${String(p.usingReal)} disabled=${p.real === null} onClick=${() => act.useReal(true)}>My real rate</button></div>

@@ -9,7 +9,7 @@ export const REAL_RATE_KNOCKS = 100; // knocks needed before a rep's own close r
 export const LIMITS = {
   commission: [500, 500, 100000],
   days: [1, 1, 14],
-  tests: [5, 0, 500],
+  tests: [1, 1, 500],
   rate: [1, 1, 50],
   first: [15, 360, 1260], // minutes after midnight
   hours: [30, 240, 720], // minutes of knocking a day
@@ -19,7 +19,8 @@ export const newState = () => ({
   rep: '',
   started: false,
   dealPay: DEAL_PAY, // not editable in the app
-  goals: { commission: 6000, days: 6, tests: 60, rate: 7, first: 840, hours: 300, useReal: false },
+  goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, hours: 300, useReal: false },
+  // testsOn: speed tests have a goal. tests: that goal, or null to match the deals.
   day: 1,
   taps: [], // { type: 'knock' | 'test' | 'deal', at: milliseconds, day: 1, 2, ... }
   past: [], // earlier { taps, day }, newest last, for undo
@@ -41,13 +42,18 @@ export const nextDay = (s) => ({ ...s, past: remember(s), day: s.day + 1 });
 
 export function stepGoal(s, key, dir) {
   const [by, low, high] = LIMITS[key];
-  return { ...s, goals: { ...s.goals, [key]: Math.min(high, Math.max(low, s.goals[key] + by * dir)) } };
+  const from = key === 'tests' ? testGoal(s) : s.goals[key];
+  return { ...s, goals: { ...s.goals, [key]: Math.min(high, Math.max(low, from + by * dir)) } };
 }
 
 // Every calculated number rounds up to a whole one. The tiny offset stops 5.000000001 becoming 6.
 export const up = (x) => Math.ceil(x - 1e-9) + 0; // + 0 turns -0 into 0
 
 export const count = (taps, type, day) => taps.filter((t) => t.type === type && (!day || t.day === day)).length;
+
+export const dealGoal = (s) => up(s.goals.commission / s.dealPay);
+// Starts equal to the deals and follows them until the rep picks a number.
+export const testGoal = (s) => s.goals.tests ?? Math.min(LIMITS.tests[2], dealGoal(s));
 
 // The rep's own close rate this trip, or null while there is too little to go on.
 export function realRate(taps) {
@@ -59,12 +65,12 @@ export function realRate(taps) {
 export function plan(s) {
   const g = s.goals, real = realRate(s.taps), usingReal = g.useReal && real !== null;
   const rate = usingReal ? real : g.rate;
-  const deals = up(g.commission / s.dealPay), dayDeals = up(deals / g.days), knocksPerDeal = up(100 / rate);
+  const deals = dealGoal(s), tests = g.testsOn ? testGoal(s) : 0, dayDeals = up(deals / g.days), knocksPerDeal = up(100 / rate);
   return {
     usingReal, real, rate, knocksPerDeal,
     money: up(g.commission / g.days),
-    daily: { knock: dayDeals * knocksPerDeal, test: up(g.tests / g.days), deal: dayDeals },
-    trip: { knock: deals * knocksPerDeal, test: g.tests, deal: deals },
+    daily: { knock: dayDeals * knocksPerDeal, test: up(tests / g.days), deal: dayDeals },
+    trip: { knock: deals * knocksPerDeal, test: tests, deal: deals },
   };
 }
 
