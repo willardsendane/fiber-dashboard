@@ -10,3 +10,13 @@ export const TIPS = [
   { id: 'home', title: 'I keep knocking and no one’s home', tips: ['Mark the street and hit it again at a different time of day.', 'Split the day into four quarters and start fresh each one.', 'Grade the day on pitches and speed tests, not sales.'] },
   { id: 'open', title: 'I am clunky on my opener', tips: ['Start friendly, and let them answer you.', 'Say you’ll be quick and it’s worth their time.', '“I know, you weren’t expecting anybody.”', 'Point out one specific thing you notice about their home.'] },
 ];
+
+// Lines under "knocks since your last deal". A new one shows every 5 knocks, starting from the top.
+export const PUSH = [
+  'Every no brings you closer to a yes.',
+  'Shake it off. New door, new shot.',
+  'You control the knocks. The deals follow.',
+  'Most people quit here. You don’t.',
+  'Stay loose, smile and hit the next one.',
+];
+export const FRESH = 'Clean slate. Go get the next one.'; // at zero knocks

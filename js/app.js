@@ -1,6 +1,6 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import * as L from './logic.js';
-import { TIPS } from './content.js';
+import { TIPS, PUSH, FRESH } from './content.js';
 
 const KINDS = {
   knock: { page: 'knocks', name: 'Knocks', button: 'Knock', aria: 'Log a knock', d: 'M10 39V7a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v32M5 39h34M28 21v4' },
@@ -84,8 +84,9 @@ function Main({ s, p, now, act, last }) {
     ${L.isNewDate(s, now) ? html`<div class="card row newday"><span>Is this a new day of knocking?</span><button class="main-btn small" onClick=${act.nextDay}>Start day ${s.day + 1}</button></div>` : null}
     <div class="goals">
       ${card('deal', 'Daily deal goal', L.money(n.deal * p.perDeal) + ' of ' + L.money(p.money))}
-      ${card('knock', 'Daily knock goal', since !== null ? since + ' since last deal' : left > 0 ? left + ' to go' : 'Goal hit')}
+      ${card('knock', 'Daily knock goal', left > 0 ? left + ' to go' : left < 0 ? -left + ' past your goal' : 'Goal hit')}
     </div>
+    <${Streak} since=${since} knocks=${L.count(s.taps, 'knock')} />
     <section class="card logs" aria-label="Log a door">
       ${TYPES.map((k) => html`<div>
         <button class="log ${k}" aria-label=${KINDS[k].aria} onClick=${() => act.log(k)}>
@@ -98,6 +99,13 @@ function Main({ s, p, now, act, last }) {
       <button class="undo" disabled=${!s.past.length} onClick=${act.undo}><${Icon} d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" size=18 w=2.6 />Undo</button></div>
     <${Training} />
   </main>`;
+}
+
+// Knocks since the last deal, with a push that changes every few doors.
+function Streak({ since, knocks }) {
+  const n = since ?? knocks;
+  return html`<section class="card streak"><span class="num">${n}</span>
+    <div><b>${n === 1 ? 'knock' : 'knocks'} ${since === null ? 'toward your first deal' : 'since your last deal'}</b><span class="sand">${n ? PUSH[Math.floor((n - 1) / 5) % PUSH.length] : FRESH}</span></div></section>`;
 }
 
 function Training() {
