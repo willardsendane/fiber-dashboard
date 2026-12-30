@@ -21,7 +21,7 @@ const go = (page) => { location.hash = page; };
 const readPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : ''; };
 
 function App({ saved }) {
-  const [s, setS] = useState(() => saved?.taps ? saved : L.newState());
+  const [s, setS] = useState(() => ({ ...L.newState(), ...(saved?.taps ? saved : {}) }));
   const [page, setPage] = useState(readPage);
   const [now, setNow] = useState(Date.now());
   const [last, setLast] = useState({ text: '', type: '', n: 0 });
@@ -68,7 +68,7 @@ function App({ saved }) {
 
 function Main({ s, p, now, act, last }) {
   const n = Object.fromEntries(TYPES.map((k) => [k, L.count(s.taps, k, s.day)]));
-  const tripDeals = L.count(s.taps, 'deal'), earned = tripDeals * p.perDeal, since = L.sinceDeal(s.taps);
+  const tripDeals = L.count(s.taps, 'deal'), earned = tripDeals * s.dealPay, since = L.sinceDeal(s.taps);
   const left = p.daily.knock - n.knock;
   const card = (type, title, sub) => html`<button class="card goal" onClick=${() => go(KINDS[type].page)}>
     <span class="row">${title}<${More} /></span>
@@ -78,12 +78,12 @@ function Main({ s, p, now, act, last }) {
   return html`<main>
     <h1 class="sr">Today, day ${s.day}</h1>
     <button class="card trip" aria-label="${L.money(earned)} of ${L.money(s.goals.commission)} this trip. Open goals" onClick=${() => go('goals')}>
-      <span class="row"><span class="num">${L.money(earned)}<span class="of">of ${L.money(s.goals.commission)}</span></span><span class="sand">${tripDeals} of ${many(s.goals.deals, 'deal')}</span></span>
+      <span class="row"><span class="num">${L.money(earned)}<span class="of">of ${L.money(s.goals.commission)}</span></span><span class="sand">${tripDeals} of ${many(p.trip.deal, 'deal')}</span></span>
       <span class="bar"><i style=${{ width: pct(earned, s.goals.commission) }} /></span>
     </button>
     ${L.isNewDate(s, now) ? html`<div class="card row newday"><span>Is this a new day of knocking?</span><button class="main-btn small" onClick=${act.nextDay}>Start day ${s.day + 1}</button></div>` : null}
     <div class="goals">
-      ${card('deal', 'Daily deal goal', L.money(n.deal * p.perDeal) + ' of ' + L.money(p.money))}
+      ${card('deal', 'Daily deal goal', L.money(n.deal * s.dealPay) + ' of ' + L.money(p.money))}
       ${card('knock', 'Daily knock goal', left > 0 ? left + ' to go' : left < 0 ? -left + ' past your goal' : 'Goal hit')}
     </div>
     <${Streak} since=${since} knocks=${L.count(s.taps, 'knock')} />
@@ -144,7 +144,7 @@ function Metric({ kind, s, p, now, act }) {
     </section>
     <section class="card row stats">
       <div>Trip total<b>${total}${p.trip[kind] ? ' of ' + p.trip[kind] : ''}</b></div>
-      <div>Daily average<b>${L.tenth(total / s.day)}</b></div>
+      <div>Daily average<b>${L.up(total / s.day)}</b></div>
       <div>Best day<b>${Math.max(...done)}</b></div>
     </section>
     ${kind === 'deal' && deals.length ? html`<section class="card pad"><h2>Knocks it took for each deal</h2><div class="took">${deals.map((x, i) => html`<div>Deal ${i + 1}<span><i style=${{ width: pct(x.took, Math.max(...deals.map((q) => q.took), 1)) }} /></span><b>${x.took}</b></div>`)}</div></section>` : null}
@@ -154,12 +154,12 @@ function Metric({ kind, s, p, now, act }) {
 
 function details(kind, s, p, now, day, isToday) {
   const all = (k) => L.count(s.taps, k), on = (k) => L.count(s.taps, k, day);
-  const oneIn = (a, b) => (b ? '1 in ' + Math.max(1, Math.round(a / b)) : 'None yet');
+  const oneIn = (a, b) => (b ? '1 in ' + Math.max(1, L.up(a / b)) : 'None yet');
   if (kind === 'knock') {
     const min = L.minutes(s.taps, day, isToday ? now : undefined), first = L.firstKnock(s.taps, day), since = L.sinceDeal(s.taps);
     return [
       ...(isToday ? [['Since your last deal', since === null ? 'No deals yet' : many(since, 'knock')]] : []),
-      ['Pace', min >= 10 ? Math.round(on('knock') / (min / 60)) + ' an hour' : 'After 10 minutes'],
+      ['Pace', min >= 10 ? L.up(on('knock') / (min / 60)) + ' an hour' : 'After 10 minutes'],
       ['Knocks that close this trip', oneIn(all('knock'), all('deal'))],
       ['Time knocking', L.span(min) + ' of ' + L.span(s.goals.hours)],
       ['Counts as a knocking day', min >= L.DAY_MIN ? 'Yes' : L.span(L.DAY_MIN - min) + (isToday ? ' to go' : ' short')],
@@ -168,15 +168,15 @@ function details(kind, s, p, now, day, isToday) {
   }
   if (kind === 'test') return [
     ['Knocks that get a speed test', oneIn(all('knock'), all('test'))],
-    ['Speed tests per deal', all('deal') ? L.tenth(all('test') / all('deal')) : 'No deals yet'],
+    ['Speed tests per deal', all('deal') ? L.up(all('test') / all('deal')) : 'No deals yet'],
     ...(s.goals.tests ? [...(isToday ? [['Left to hit today’s goal', Math.max(0, p.daily.test - on('test'))]] : []), ['Left to hit the trip goal', Math.max(0, s.goals.tests - all('test'))]] : []),
   ];
   return [
-    [isToday ? 'Commission today' : 'Commission that day', L.money(on('deal') * p.perDeal) + ' of ' + L.money(p.money)],
-    ['Commission this trip', L.money(all('deal') * p.perDeal) + ' of ' + L.money(s.goals.commission)],
-    ['Deals left this trip', Math.max(0, s.goals.deals - all('deal'))],
+    [isToday ? 'Commission today' : 'Commission that day', L.money(on('deal') * s.dealPay) + ' of ' + L.money(p.money)],
+    ['Commission this trip', L.money(all('deal') * s.dealPay) + ' of ' + L.money(s.goals.commission)],
+    ['Deals left this trip', Math.max(0, p.trip.deal - all('deal'))],
     ['Knocking days left, with today', Math.max(1, s.goals.days - s.day + 1)],
-    ['Close rate this trip', all('knock') ? Math.round((all('deal') / all('knock')) * 100) + '%' : 'No knocks yet'],
+    ['Close rate this trip', all('knock') ? L.up((all('deal') / all('knock')) * 100) + '%' : 'No knocks yet'],
   ];
 }
 
@@ -189,15 +189,15 @@ function Goals({ s, p, act }) {
     ${s.started ? html`<${Back} title="Goals" />` : html`<div class="head"><h1>Set your trip goals</h1></div>`}
     <label class="card field">Your first name<input id="rep-name" autocomplete="off" maxlength="14" value=${s.rep} onInput=${(e) => act.name(e.target.value)} /></label>
     <section class="card daily"><h2>Your daily goals</h2><div>
-      ${day(L.money(p.money), 'commission')}${day(L.tenth(p.dealsExact), 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(p.daily.test, 'speed tests')}${day(L.span(g.hours), 'knocking')}</div></section>
+      ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(p.daily.test, 'speed tests')}${day(L.span(g.hours), 'knocking')}</div></section>
     <h2 class="sect">For the whole trip</h2>
-    <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}${Step('deals', 'Deals', g.deals)}${Step('days', 'Knocking days', g.days)}${Step('tests', 'Speed tests', g.tests)}</section>
+    <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span><span class="sand each">at ${L.money(s.dealPay)} a deal</span></div>${Step('days', 'Knocking days', g.days)}${Step('tests', 'Speed tests', g.tests)}</section>
     <h2 class="sect">What it takes</h2>
     <section class="card pad stack">
       <div class="seg"><button aria-pressed=${String(!p.usingReal)} onClick=${() => act.useReal(false)}>Starting rate</button><button aria-pressed=${String(p.usingReal)} disabled=${p.real === null} onClick=${() => act.useReal(true)}>My real rate</button></div>
-      ${p.usingReal ? html`<div><span class="sand">Close rate</span><div class="step num" style="padding:0;font-size:32px">${L.tenth(p.real)}%</div></div>` : Step('rate', 'Close rate', g.rate + '%')}
-      <p class="note">${p.usingReal ? `${many(L.count(s.taps, 'deal'), 'deal')} from ${many(L.count(s.taps, 'knock'), 'knock')} this trip.` : p.real === null ? `Your real rate unlocks after ${L.REAL_RATE_KNOCKS} knocks and your first deal.` : `Your real rate so far is ${L.tenth(p.real)}%.`}</p>
-      <p><b>About 1 deal every ${many(p.knocksPerDeal, 'knock')}. So ${many(L.tenth(p.dealsExact), 'deal')} a day takes about ${many(p.daily.knock, 'knock')}.</b></p>
+      ${p.usingReal ? html`<div><span class="sand">Close rate</span><div class="step num" style="padding:0;font-size:32px">${L.up(p.real)}%</div></div>` : Step('rate', 'Close rate', g.rate + '%')}
+      <p class="note">${p.usingReal ? `${many(L.count(s.taps, 'deal'), 'deal')} from ${many(L.count(s.taps, 'knock'), 'knock')} this trip.` : p.real === null ? `Your real rate unlocks after ${L.REAL_RATE_KNOCKS} knocks and your first deal.` : `Your real rate so far is ${L.up(p.real)}%.`}</p>
+      <p><b>About 1 deal every ${many(p.knocksPerDeal, 'knock')}. So ${many(p.daily.deal, 'deal')} a day takes about ${many(p.daily.knock, 'knock')}.</b></p>
     </section>
     <h2 class="sect">For each knocking day</h2>
     <section class="card steps">${Step('first', 'First knock by', L.clock(g.first), 'Earlier', 'Later')}${Step('hours', 'Time knocking', L.span(g.hours))}</section>
@@ -245,7 +245,7 @@ function Party({ s, p, close }) {
     ${Array.from({ length: 22 }, (_, i) => html`<span class="cash" style=${{ left: ((i * 21) % 97) - 12 + '%', width: 110 + ((i * 37) % 70) + 'px', animation: `${i % 2 ? 'washA' : 'washB'} ${1.3 + ((i * 13) % 9) / 10}s cubic-bezier(.35,.1,.7,.9) ${(i % 11) * 0.09}s backwards` }}>${CASH}</span>`)}
     <span class="bill"><${Bill} name=${((rep || 'Rep') + ' bucks').toUpperCase()} /></span>
     <strong>Deal ${n}!</strong>
-    <em>${L.money(n * p.perDeal)} today${left > 0 ? `, ${left} more to hit your goal` : '. Daily goal hit!'}</em></button>`;
+    <em>${L.money(n * s.dealPay)} today${left > 0 ? `, ${left} more to hit your goal` : '. Daily goal hit!'}</em></button>`;
 }
 
 const root = document.getElementById('app');

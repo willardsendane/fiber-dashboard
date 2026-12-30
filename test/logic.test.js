@@ -5,16 +5,41 @@ import * as L from '../js/logic.js';
 const MIN = 60000, T0 = new Date(2026, 11, 30, 14, 0).getTime();
 const run = (s, str, start = T0, gap = MIN) => [...str].reduce((q, c, i) => L.addTap(q, { k: 'knock', t: 'test', d: 'deal' }[c], start + i * gap), s);
 
-test('7% close rate and 5 deals a day is 70 knocks', () => {
-  const p = L.plan(L.newState());
-  assert.equal(p.knocksPerDeal, 14);
-  assert.deepEqual(p.daily, { knock: 70, test: 10, deal: 5 });
+test('commission goal decides the deals, and every step rounds up', () => {
+  const s = L.newState(), p = L.plan(s);
+  assert.equal(s.dealPay, 225);
+  assert.equal(p.trip.deal, 27); // 6000 / 225 = 26.67
+  assert.equal(p.daily.deal, 5); // 27 / 6 = 4.5
+  assert.equal(p.knocksPerDeal, 15); // 100 / 7 = 14.29
+  assert.deepEqual(p.daily, { knock: 75, test: 10, deal: 5 });
   assert.equal(p.money, 1000);
-  assert.equal(p.perDeal, 200);
+});
+
+test('exact divisions are not bumped up', () => {
+  const s = { ...L.newState(), dealPay: 200 };
+  assert.equal(L.plan(s).trip.deal, 30);
+  assert.equal(L.plan(s).daily.deal, 5);
+  assert.equal(L.up(100 / (100 / 14)), 14);
+});
+
+test('a different rate per deal changes the deals, not the commission goal', () => {
+  const p = L.plan({ ...L.newState(), dealPay: 300 });
+  assert.equal(p.trip.deal, 20);
+  assert.equal(p.money, 1000);
+});
+
+test('no plan number is ever a decimal', () => {
+  for (let commission = 500; commission <= 20000; commission += 500) for (const days of [1, 3, 6, 7, 11]) for (const rate of [1, 3, 7, 9, 13]) {
+    const s = L.newState(); s.goals = { ...s.goals, commission, days, rate, tests: 55 };
+    const p = L.plan(s);
+    for (const n of [p.money, p.knocksPerDeal, ...Object.values(p.daily), ...Object.values(p.trip)]) assert.ok(Number.isInteger(n));
+    assert.ok(p.trip.deal * s.dealPay >= commission);
+    assert.ok(p.daily.deal * days >= p.trip.deal);
+  }
 });
 
 test('real close rate waits for 100 knocks and a deal', () => {
-  let s = { ...L.newState() };
+  let s = L.newState();
   s.goals = { ...s.goals, useReal: true };
   assert.equal(L.plan(run(s, 'kkd')).rate, 7);
   s = run(s, 'k'.repeat(100) + 'd'.repeat(10));

@@ -2,12 +2,12 @@
 
 export const BREAK_MIN = 30; // a gap longer than this between taps is a break, and doesn't count as knocking
 export const DAY_MIN = 240; // a knocking day is at least 4 hours of knocking
+export const DEAL_PAY = 225; // commission per deal
 export const REAL_RATE_KNOCKS = 100; // knocks needed before a rep's own close rate can be used
 
 // step, lowest, highest
 export const LIMITS = {
   commission: [500, 500, 100000],
-  deals: [1, 1, 300],
   days: [1, 1, 14],
   tests: [5, 0, 500],
   rate: [1, 1, 50],
@@ -18,7 +18,8 @@ export const LIMITS = {
 export const newState = () => ({
   rep: '',
   started: false,
-  goals: { commission: 6000, deals: 30, days: 6, tests: 60, rate: 7, first: 840, hours: 300, useReal: false },
+  dealPay: DEAL_PAY, // not editable in the app
+  goals: { commission: 6000, days: 6, tests: 60, rate: 7, first: 840, hours: 300, useReal: false },
   day: 1,
   taps: [], // { type: 'knock' | 'test' | 'deal', at: milliseconds, day: 1, 2, ... }
   past: [], // earlier { taps, day }, newest last, for undo
@@ -43,6 +44,9 @@ export function stepGoal(s, key, dir) {
   return { ...s, goals: { ...s.goals, [key]: Math.min(high, Math.max(low, s.goals[key] + by * dir)) } };
 }
 
+// Every calculated number rounds up to a whole one. The tiny offset stops 5.000000001 becoming 6.
+export const up = (x) => Math.ceil(x - 1e-9) + 0; // + 0 turns -0 into 0
+
 export const count = (taps, type, day) => taps.filter((t) => t.type === type && (!day || t.day === day)).length;
 
 // The rep's own close rate this trip, or null while there is too little to go on.
@@ -51,18 +55,16 @@ export function realRate(taps) {
   return knocks >= REAL_RATE_KNOCKS && deals ? (deals / knocks) * 100 : null;
 }
 
-// Daily goals are the trip goals divided by knocking days. Knocks come from deals and the close rate.
+// Commission goal -> deals -> deals a day -> knocks a day. Each step rounds up before the next one uses it.
 export function plan(s) {
   const g = s.goals, real = realRate(s.taps), usingReal = g.useReal && real !== null;
   const rate = usingReal ? real : g.rate;
-  const knocksPerDeal = Math.max(1, Math.round(100 / rate));
-  const dealsExact = g.deals / g.days;
+  const deals = up(g.commission / s.dealPay), dayDeals = up(deals / g.days), knocksPerDeal = up(100 / rate);
   return {
-    usingReal, real, rate, knocksPerDeal, dealsExact,
-    money: g.commission / g.days,
-    perDeal: g.commission / g.deals,
-    daily: { knock: Math.ceil(dealsExact * knocksPerDeal), test: Math.ceil(g.tests / g.days), deal: Math.ceil(dealsExact) },
-    trip: { knock: g.deals * knocksPerDeal, test: g.tests, deal: g.deals },
+    usingReal, real, rate, knocksPerDeal,
+    money: up(g.commission / g.days),
+    daily: { knock: dayDeals * knocksPerDeal, test: up(g.tests / g.days), deal: dayDeals },
+    trip: { knock: deals * knocksPerDeal, test: g.tests, deal: deals },
   };
 }
 
@@ -100,8 +102,7 @@ export function isNewDate(s, now) {
   return !!last && new Date(last.at).toDateString() !== new Date(now).toDateString();
 }
 
-export const money = (x) => '$' + Math.round(x).toLocaleString('en-US');
+export const money = (x) => '$' + up(x).toLocaleString('en-US');
 export const clock = (min) => ((Math.floor(min / 60) + 11) % 12) + 1 + ':' + String(min % 60).padStart(2, '0') + (min < 720 ? ' AM' : ' PM');
 export const clockAt = (ms) => { const d = new Date(ms); return clock(d.getHours() * 60 + d.getMinutes()); };
 export const span = (min) => (min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm');
-export const tenth = (x) => Math.round(x * 10) / 10;
