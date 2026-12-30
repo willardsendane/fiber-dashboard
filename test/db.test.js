@@ -98,3 +98,9 @@ test('My Word saves, the reason stays off the portal until shared, and the manag
   assert.equal(await call('portal_countersign', { p_session: session, p_trip: trip, p_sign: sign }), true);
   assert.equal((await call('rep_load', { p_token: a.token })).trip.countersign, sign);
 });
+
+test('no function deletes or updates without a filter, which Supabase refuses from the web', async () => {
+  const { rows } = await db.query(`select proname, prosrc from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosrc ~* '(delete|update)'`);
+  assert.ok(rows.length > 5);
+  for (const { proname, prosrc } of rows) for (const part of prosrc.split(';')) if (/\b(delete from|update private)/i.test(part)) assert.match(part, /\bwhere\b/i, proname);
+});

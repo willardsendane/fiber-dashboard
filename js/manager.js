@@ -6,7 +6,7 @@ import { money, newState, up } from './logic.js';
 
 const KEY = 'manager-session', many = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const linkFor = (r) => new URL('./?r=' + r.token, location.href).href;
-const OFFLINE = 'That didn’t go through. Check your connection and try again.';
+const trouble = (e) => e.status ? 'The app hit an error, not your connection. Tell whoever looks after it that this says ' + e.message + '.' : 'That didn’t go through. Check your connection and try again.';
 const ago = (ms) => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : many(Math.floor(m / 1440), 'day') + ' ago'; };
 
 function App() {
@@ -26,7 +26,7 @@ function Door({ code, enter }) {
     try {
       if (code) { const x = await call('portal_setup', { p_code: code, p_password: pass }); if (x) return enter(x); setSay('This setup link was already used or has expired.'); }
       else { const r = await call('portal_login', { p_password: pass }); if (r.session) return enter(r.session); setSay(r.error === 'wait' ? 'Too many wrong tries. Wait 15 minutes, then try again.' : 'That password isn’t right.'); }
-    } catch { setSay(OFFLINE); }
+    } catch (e) { setSay(trouble(e)); }
     setBusy(false);
   };
   return html`<main><form class="stack" onSubmit=${submit}>
@@ -46,7 +46,7 @@ function Reps({ session, leave }) {
       const list = await call('portal_reps', { p_session: session });
       if (!list) { leave(); return false; }
       setReps(list); setSay(''); return true;
-    } catch { setSay(OFFLINE); return false; }
+    } catch (e) { setSay(trouble(e)); return false; }
   };
   useEffect(() => { send(); const f = () => document.visibilityState === 'visible' && send(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
   const save = (r, change) => send('portal_save_rep', { p_id: r.id, p_name: r.name, p_deal_pay: r.dealPay, p_active: r.active, ...change });
