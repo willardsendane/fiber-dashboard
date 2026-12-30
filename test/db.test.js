@@ -82,3 +82,19 @@ test('login locks after 20 wrong tries, and signing out ends the session', async
   assert.deepEqual(await call('portal_login', { p_password: 'a long password' }), { error: 'wait' });
   assert.ok(await reps()); // a signed-in manager isn't locked out
 });
+
+test('My Word saves, the reason stays off the portal until shared, and the manager can sign under it', async () => {
+  const [a] = await reps(), trip = id(), later = Date.now() + 60000, sign = 'M1 1L90 40L120 9';
+  const word = { reason: 'my kids', share: false, sign, at: now, commission: 6000, deals: 27, days: 6, knocks: 75 };
+  await call('rep_save', { p_token: a.token, p_trip: { id: a.trip.id, startedAt: now, day: 1, goals, ended: true }, p_taps: [] });
+  const send = (w) => call('rep_save', { p_token: a.token, p_trip: { id: trip, startedAt: later, day: 1, goals, word: w }, p_taps: [] });
+  await assert.rejects(send({ ...word, sign: '"><script>' }), /Bad signature/);
+  await send(word);
+  assert.deepEqual((await call('rep_load', { p_token: a.token })).trip.word, word);
+  assert.ok(!JSON.stringify(await reps()).includes('my kids'));
+  await send({ ...word, share: true });
+  assert.equal((await reps())[0].trip.word.reason, 'my kids');
+  assert.equal(await call('portal_countersign', { p_session: a.token, p_trip: trip, p_sign: sign }), false);
+  assert.equal(await call('portal_countersign', { p_session: session, p_trip: trip, p_sign: sign }), true);
+  assert.equal((await call('rep_load', { p_token: a.token })).trip.countersign, sign);
+});

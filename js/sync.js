@@ -1,7 +1,7 @@
 // Keeps a rep's trip on the phone first, then in the database. Taps never wait for a signal.
 import { newState } from './logic.js';
 
-const tripOf = (s) => ({ id: s.trip, startedAt: s.startedAt, day: s.day, goals: s.goals });
+const tripOf = (s) => ({ id: s.trip, startedAt: s.startedAt, day: s.day, goals: s.goals, word: s.word });
 const metaOf = (s) => JSON.stringify(tripOf(s));
 const nothing = { id: null, meta: '', taps: [], tried: [] };
 
@@ -18,10 +18,11 @@ export function changes(s, sent) {
 export function adopt(s, got) {
   const rep = got.name, dealPay = got.dealPay, t = got.trip;
   if (!t) return s.started ? { ...newState(), rep, dealPay } : { ...s, rep, dealPay };
+  const word = t.word ?? null, countersign = t.countersign ?? null;
   const ids = (list) => list.map((x) => x.id).sort().join();
-  if (s.trip === t.id && s.day === t.day && ids(s.taps) === ids(t.taps) && Object.keys(t.goals).every((k) => t.goals[k] === s.goals[k])) return { ...s, rep, dealPay };
+  if (s.trip === t.id && s.day === t.day && ids(s.taps) === ids(t.taps) && Object.keys(t.goals).every((k) => t.goals[k] === s.goals[k]) && s.word?.at === word?.at && s.word?.share === word?.share) return { ...s, rep, dealPay, countersign };
   const blank = newState();
-  return { ...blank, rep, dealPay, started: true, trip: t.id, startedAt: t.startedAt, day: t.day, taps: t.taps, goals: { ...blank.goals, ...t.goals } };
+  return { ...blank, rep, dealPay, started: true, trip: t.id, startedAt: t.startedAt, day: t.day, word, countersign, taps: t.taps, goals: { ...blank.goals, ...t.goals } };
 }
 
 // status: 'loading' (first visit), 'saved', 'saving', 'waiting' (no signal) or 'dead' (the link was turned off).

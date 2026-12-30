@@ -99,6 +99,42 @@ svg { display: block; flex: none; }
 .rows .row + .row { border-top: 1px solid var(--line); }
 .rows b { font-size: 18px; color: var(--bone); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+/* My Word: the promise a rep signs */
+.promise { display: grid; gap: 10px; font-size: 20px; line-height: 28px; }
+.promise label { display: grid; gap: 6px; }
+.promise input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--track); border-radius: 16px; background: var(--ink); color: var(--bone); font-size: 18px; font-weight: 700; }
+.promise input::placeholder { color: var(--quiet); font-weight: 500; }
+.sign { display: block; width: 100%; height: auto; }
+.sign path { fill: none; stroke: var(--bone); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.signbox .sign { border-radius: 16px; background: var(--ink); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.signbox .rule { stroke: var(--track); stroke-width: 1.5; }
+.signbox .row { min-height: 44px; font-size: 15px; }
+.link:disabled, .main-btn:disabled, .plain-btn:disabled { opacity: .45; }
+.pad > .sign, .counter .sign, .promised > .sign { max-width: 220px; }
+.small { display: block; font-size: 15px; }
+.comeback { margin-top: 8px; }
+.comeback .why { font-size: 24px; line-height: 30px; font-weight: 700; overflow-wrap: anywhere; }
+.comeback .sign { max-width: 150px; margin-top: 4px; }
+.counter { border-top: 1px solid var(--line); padding-top: 12px; }
+.promised { padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.versus { width: 100%; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums; }
+.versus th { text-align: left; font-weight: 500; color: var(--sand); }
+.versus tr > :not(:first-child) { text-align: right; }
+.versus tbody tr > * { padding: 11px 0; border-top: 1px solid var(--line); }
+.versus thead th { padding-bottom: 8px; font-size: 15px; }
+.ending { position: relative; }
+.ending > .sign { max-width: 220px; }
+.dayend { display: grid; gap: 18px; padding: 28px 4px 0; }
+.dayend h1 { margin: 0; font-size: 34px; line-height: 39px; font-stretch: 100%; font-weight: 800; letter-spacing: -.02em; }
+.dayend .oath { font-size: clamp(52px, 17vw, 74px); line-height: 1; font-stretch: 110%; letter-spacing: -.045em; }
+.oath span { display: block; overflow: hidden; padding-bottom: .1em; }
+.oath i { display: block; font-style: normal; animation: rise .6s cubic-bezier(.2, .9, .2, 1) backwards; }
+.sweep { height: 6px; border-radius: 3px; background: var(--green); transform-origin: left; animation: sweep .8s cubic-bezier(.3, 0, .1, 1) 1s backwards; }
+.dayend > .sign { max-width: 260px; }
+.dayend > .sign path { stroke-dasharray: 1; animation: write 1.4s ease-in-out 1.6s backwards; }
+.lead { font-size: 19px; line-height: 27px; }
+.tick { display: inline-block; width: 18px; margin-left: 10px; vertical-align: -3px; color: var(--green); }
+
 /* goals */
 .sect { margin: 8px 4px -4px; font-size: 20px; }
 .daily { padding: 16px 18px 18px; }
@@ -147,6 +183,9 @@ svg { display: block; flex: none; }
 
 @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
 @keyframes grow { from { height: 0; } }
+@keyframes rise { from { transform: translateY(110%); } }
+@keyframes sweep { from { transform: scaleX(0); } }
+@keyframes write { from { stroke-dashoffset: 1; } }
 @keyframes washA { from { transform: translateY(calc(-100vh - 260px)) rotate(-50deg); } }
 @keyframes washB { from { transform: translateY(calc(-100vh - 260px)) rotate(60deg); } }
 @keyframes slam { from { transform: scale(2.2) rotate(14deg); opacity: 0; } }
@@ -157,7 +196,7 @@ svg { display: block; flex: none; }
 
 /* manager page */
 .rep { padding: 0 16px; }
-.rep > button { width: 100%; min-height: 76px; text-align: left; }
+.rep > button { width: 100%; min-height: 76px; padding: 12px 0; text-align: left; }
 .rep > button:active { transform: none; }
 .rep > button b { display: block; font-size: 19px; }
 .rep > button .sand { font-size: 15px; }

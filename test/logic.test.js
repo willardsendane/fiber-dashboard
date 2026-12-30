@@ -109,3 +109,27 @@ test('speed test goal is optional and starts at the number of deals', () => {
   s = L.stepGoal(s, 'tests', 1);
   assert.equal(L.plan(L.stepGoal(s, 'commission', 1)).trip.test, 30);
 });
+
+test('signing starts the trip and keeps the numbers as signed', () => {
+  let s = L.signWord(L.newState(), { reason: ' my kids. ', share: false, sign: 'M1 1L9 9' }, T0);
+  assert.ok(s.started && s.trip);
+  assert.deepEqual({ ...s.word }, { reason: 'my kids', share: false, sign: 'M1 1L9 9', at: T0, commission: 6000, deals: 27, days: 6, knocks: 75 });
+  s = L.stepGoal(s, 'commission', 1);
+  assert.equal(s.word.commission, 6000);
+});
+
+test('the promise comes back after twice the usual knocks, and leaves after a deal', () => {
+  let s = run(L.newState(), 'k'.repeat(29));
+  assert.equal(L.longRun(s), false);
+  s = run(s, 'k');
+  assert.equal(L.longRun(s), true);
+  assert.equal(L.longRun(run(s, 'd')), false);
+});
+
+test('a day is hit by deals, work by knocks, or short', () => {
+  const s = L.newState();
+  assert.equal(L.dayResult(run(s, 'ddddd')), 'hit');
+  assert.equal(L.dayResult(run(s, 'k'.repeat(75) + 'd')), 'work');
+  assert.equal(L.dayResult(run(s, 'k'.repeat(74))), 'short');
+  assert.equal(L.dayResult(L.nextDay(run(s, 'ddddd'))), 'short'); // each day counts alone
+});

@@ -1,6 +1,7 @@
 // The manager's page: reps, commission per deal, personal links. Every call needs a signed-in session.
 import { html, render, useState, useEffect } from './vendor/preact-htm.js';
 import { call } from './api.js';
+import { Promise as Word, Signature, SignBox } from './word.js';
 import { money, newState, up } from './logic.js';
 
 const KEY = 'manager-session', many = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
@@ -53,7 +54,7 @@ function Reps({ session, leave }) {
   return html`<main class="stack">
     <div class="head"><h1>Your reps</h1></div>
     <p class="note" role="alert">${say || (reps ? 'Each rep only ever sees their own numbers.' : 'Loading')}</p>
-    ${on?.map((r) => html`<${Rep} key=${r.id} r=${r} open=${open === r.id} toggle=${() => setOpen(open === r.id ? '' : r.id)} save=${save} renew=${() => send('portal_new_link', { p_id: r.id })} />`)}
+    ${on?.map((r) => html`<${Rep} key=${r.id} r=${r} open=${open === r.id} toggle=${() => setOpen(open === r.id ? '' : r.id)} save=${save} back=${(trip, sign) => send('portal_countersign', { p_trip: trip, p_sign: sign })} renew=${() => send('portal_new_link', { p_id: r.id })} />`)}
     ${reps ? html`<${Add} first=${!on.length} add=${(name, pay) => send('portal_save_rep', { p_id: null, p_name: name, p_deal_pay: pay, p_active: true })} />` : null}
     ${off?.length ? html`<h2 class="sect">Removed</h2><section class="card rows">${off.map((r) => html`<div class="row"><span>${r.name}</span><button class="link" onClick=${() => save(r, { p_active: true })}>Bring back</button></div>`)}</section>` : null}
     <button class="plain-btn" onClick=${() => { call('portal_logout', { p_session: session }).catch(() => {}); leave(); }}>Sign out</button>
@@ -64,8 +65,8 @@ const pay = (form) => { const n = Number(form.get('pay')); return Number.isInteg
 const Fields = ({ name, dealPay }) => html`<label class="field">Name<input name="name" autocomplete="off" maxlength="40" value=${name} required /></label>
   <label class="field">Commission per deal, in dollars<input name="pay" type="number" inputmode="numeric" min="1" max="10000" step="1" value=${dealPay} required /></label>`;
 
-function Rep({ r, open, toggle, save, renew }) {
-  const [done, setDone] = useState(''), [sure, setSure] = useState(''), t = r.trip;
+function Rep({ r, open, toggle, save, renew, back }) {
+  const [done, setDone] = useState(''), [sure, setSure] = useState(''), [sign, setSign] = useState(''), t = r.trip;
   const submit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target), name = f.get('name').trim(), n = pay(f);
@@ -79,6 +80,9 @@ function Rep({ r, open, toggle, save, renew }) {
       <span class="num">${money(r.dealPay)}<span class="of">a deal</span></span></button>
     ${open ? html`<div class="stack">
       ${t ? html`<p class="note">This trip: ${money(t.deals * r.dealPay)} of ${money(t.goal)}, ${t.deals} of ${many(up(t.goal / r.dealPay), 'deal')}, ${many(t.knocks, 'knock')}.${t.lastTap ? ` Last tap ${ago(t.lastTap)}.` : ''}</p>` : null}
+      ${t?.word ? html`<div class="promised stack"><h2>${r.name}’s word</h2><${Word} w=${t.word} /><${Signature} d=${t.word.sign} label="${r.name}’s signature" />
+        ${t.countersign ? html`<div class="counter"><p>I’ve got your back.</p><${Signature} d=${t.countersign} label="Your signature" /></div>`
+        : html`<p>Sign under it, and ${r.name} will see “I’ve got your back.”</p><${SignBox} label="Your signature" onSign=${setSign} /><button class="plain-btn raised" disabled=${!sign} onClick=${() => back(t.id, sign)}>Sign it</button>`}</div>` : null}
       <button class="main-btn" onClick=${copy}>Copy ${r.name}’s link</button>
       <input class="copybox" readonly aria-label="${r.name}’s link" value=${linkFor(r)} onFocus=${(e) => e.target.select()} />
       <form class="stack" onSubmit=${submit}><${Fields} name=${r.name} dealPay=${r.dealPay} /><button class="plain-btn raised">Save changes</button></form>

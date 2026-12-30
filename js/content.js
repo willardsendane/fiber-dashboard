@@ -20,3 +20,10 @@ export const PUSH = [
   'Stay loose, smile and hit the next one.',
 ];
 export const FRESH = 'Clean slate. Go get the next one.'; // at zero knocks
+
+// What a rep sees when they end a day. Change the words here.
+export const DAY_END = {
+  hit: { lines: ['I am', 'a man of', 'my word.'], text: 'You said it, and you did it.' }, // deal goal reached
+  work: { title: 'You controlled the controllables.', text: 'You put in the work, and the deals follow the work. Keep this up and your goals will be accomplished in no time.' }, // knock goal reached
+  short: { title: 'Today was a letdown.', text: 'Tomorrow is a new chance. Don’t give up on your goals.' }, // neither
+};

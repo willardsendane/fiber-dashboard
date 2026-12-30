@@ -2,7 +2,7 @@
 const CACHE = 'app-1', FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'style.css', ...['app', 'logic', 'content', 'sync', 'api', 'config', 'vendor/preact-htm'].map((f) => `js/${f}.js`)])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'style.css', ...['app', 'word', 'logic', 'content', 'sync', 'api', 'config', 'vendor/preact-htm'].map((f) => `js/${f}.js`)])));
 });
 self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', (e) => {

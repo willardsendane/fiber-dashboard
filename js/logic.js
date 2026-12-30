@@ -20,6 +20,8 @@ export const newState = () => ({
   started: false,
   trip: null, // id
   startedAt: null,
+  word: null, // the promise the rep signed: { reason, share, sign, at, commission, deals, days, knocks }
+  countersign: null, // the manager's signature under it
   dealPay: DEAL_PAY, // not editable in the app
   goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, hours: 300, useReal: false },
   // testsOn: speed tests have a goal. tests: that goal, or null to match the deals.
@@ -29,6 +31,19 @@ export const newState = () => ({
 });
 
 const remember = (s) => s.past.concat({ taps: s.taps, day: s.day }).slice(-50);
+
+// Signing starts the trip. The numbers are kept as signed, even if the goals change later.
+export function signWord(s, { reason, share, sign }, at) {
+  const p = plan(s);
+  return startTrip({ ...s, word: { reason: reason.trim().replace(/[.\s]+$/, ''), share, sign, at, commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock } }, at);
+}
+// How a day went: 'hit' (deal goal reached, and commission with it), 'work' (knock goal reached) or 'short'.
+export function dayResult(s) {
+  const p = plan(s), on = (k) => count(s.taps, k, s.day);
+  return on('deal') >= p.daily.deal ? 'hit' : on('knock') >= p.daily.knock ? 'work' : 'short';
+}
+// A long run: twice the knocks a deal usually takes.
+export const longRun = (s) => (sinceDeal(s.taps) ?? count(s.taps, 'knock')) >= plan(s).knocksPerDeal * 2;
 
 export const startTrip = (s, at) => ({ ...s, started: true, trip: crypto.randomUUID(), startedAt: at });
 
