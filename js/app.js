@@ -20,24 +20,35 @@ const many = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const go = (page) => { location.hash = page; };
 const readPage = () => { const h = location.hash.slice(1); return PAGES.includes(h) ? h : ''; };
 
-function App({ saved }) {
-  const [s, setS] = useState(() => ({ ...L.newState(), ...(saved?.taps ? saved : {}) }));
+// token and Sync are only there on a rep's personal link. Without them nothing is saved.
+function App({ saved, token, Sync }) {
+  const link = useRef(null), live = useRef(null), [net, setNet] = useState('');
+  const [s, draw] = useState(() => {
+    if (token) {
+      link.current = Sync.connect({ token, call: Sync.call, store: localStorage, get: () => live.current, set: (q) => { live.current = q; draw(q); }, onStatus: setNet });
+      saved = link.current.saved;
+    }
+    return (live.current = { ...L.newState(), ...(saved?.taps ? saved : {}) });
+  });
+  // live is always the newest state, even before the screen redraws, so saving never misses a tap.
+  const setS = (f) => { live.current = f(live.current); draw(live.current); link.current?.changed(); };
   const [page, setPage] = useState(readPage);
   const [now, setNow] = useState(Date.now());
   const [last, setLast] = useState({ text: '', type: '', n: 0 });
   const [party, setParty] = useState(0);
-  const live = useRef(s);
-  live.current = s;
 
   useEffect(() => {
     const onHash = () => { setPage(readPage()); scrollTo(0, 0); };
-    const tick = () => setNow(Date.now());
+    const tick = () => { setNow(Date.now()); if (document.visibilityState === 'visible') link.current?.refresh(); };
+    const online = () => link.current?.refresh();
     addEventListener('hashchange', onHash);
     document.addEventListener('visibilitychange', tick);
-    const timer = setInterval(tick, 15000);
-    // Keeps a trip going when a new version of the page loads. This is not storage: a refresh still clears it.
+    addEventListener('online', online);
+    const timer = setInterval(() => setNow(Date.now()), 15000);
+    online();
+    // Keeps a trip going when a new version of the page loads without a personal link.
     window.claude?.hot?.snapshot?.(() => live.current);
-    return () => { removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', tick); clearInterval(timer); };
+    return () => { removeEventListener('hashchange', onHash); removeEventListener('online', online); document.removeEventListener('visibilitychange', tick); clearInterval(timer); };
   }, []);
   useEffect(() => { if (party) { const t = setTimeout(() => setParty(0), 3200); return () => clearTimeout(t); } }, [party]);
 
@@ -56,18 +67,20 @@ function App({ saved }) {
     testsOn: (on) => setS((q) => ({ ...q, goals: { ...q.goals, testsOn: on } })),
     useReal: (on) => setS((q) => ({ ...q, goals: { ...q.goals, useReal: on } })),
     name: (rep) => setS((q) => ({ ...q, rep })),
-    start() { setS((q) => ({ ...q, started: true })); go(''); scrollTo(0, 0); },
+    start() { setS((q) => L.startTrip(q, Date.now())); go(''); scrollTo(0, 0); },
     nextDay() { setS(L.nextDay); setLast((l) => ({ ...l, text: 'New day started', type: '' })); go(''); scrollTo(0, 0); },
-    reset() { setS(L.newState()); setLast({ text: '', type: '', n: 0 }); go(''); scrollTo(0, 0); },
+    reset() { link.current?.end(); setS((q) => (token ? { ...L.newState(), rep: q.rep, dealPay: q.dealPay } : L.newState())); setLast({ text: '', type: '', n: 0 }); go(''); scrollTo(0, 0); },
   };
   const p = L.plan(s), kind = TYPES.find((k) => KINDS[k].page === page);
-  const props = { s, p, now, act, last };
+  const props = { s, p, now, act, last, net, own: !!token };
+  if (net === 'dead') return html`<main class="stack msg"><h1>This link isn’t working</h1><p>Ask your manager to send you a new one.</p></main>`;
+  if (net === 'loading' || net === 'offline') return html`<main class="stack msg"><h1>${net === 'loading' ? 'Loading your trip' : 'No signal'}</h1>${net === 'offline' ? html`<p>Your trip will load when you’re back online.</p><button class="main-btn" onClick=${() => link.current.refresh()}>Try again</button>` : null}</main>`;
   return html`
     ${!s.started || page === 'goals' ? html`<${Goals} ...${props} />` : kind ? html`<${Metric} key=${kind} kind=${kind} ...${props} />` : html`<${Main} ...${props} />`}
     ${party ? html`<${Party} key=${party} s=${s} p=${p} close=${() => setParty(0)} />` : null}`;
 }
 
-function Main({ s, p, now, act, last }) {
+function Main({ s, p, now, act, last, net }) {
   const n = Object.fromEntries(TYPES.map((k) => [k, L.count(s.taps, k, s.day)]));
   const tripDeals = L.count(s.taps, 'deal'), earned = tripDeals * s.dealPay, since = L.sinceDeal(s.taps);
   const left = p.daily.knock - n.knock;
@@ -98,6 +111,7 @@ function Main({ s, p, now, act, last }) {
     </section>
     <div class="row after"><span aria-live="polite">${last.text || 'Tap to log it'}</span>
       <button class="undo" disabled=${!s.past.length} onClick=${act.undo}><${Icon} d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" size=18 w=2.6 />Undo</button></div>
+    ${net === 'waiting' ? html`<p class="note">No signal. Your taps are safe on this phone and will save when you’re back online.</p>` : null}
     <${Training} />
   </main>`;
 }
@@ -181,14 +195,14 @@ function details(kind, s, p, now, day, isToday) {
   ];
 }
 
-function Goals({ s, p, act }) {
+function Goals({ s, p, act, net, own }) {
   const g = s.goals, [sure, setSure] = useState(false), [more, setMore] = useState(g.testsOn);
   const Step = (key, label, value, less = 'Lower', more = 'Raise') => html`<div class="row step"><span><span class="sand">${label}</span><span class="num">${value}</span></span>
     <span><button class="round" aria-label="${less} ${label.toLowerCase()}" disabled=${(key === 'tests' ? value : g[key]) <= L.LIMITS[key][1]} onClick=${() => act.step(key, -1)}><${Icon} d=${MINUS} size=20 w=3 /></button><button class="round" aria-label="${more} ${label.toLowerCase()}" disabled=${(key === 'tests' ? value : g[key]) >= L.LIMITS[key][2]} onClick=${() => act.step(key, 1)}><${Icon} d=${PLUS} size=20 w=3 /></button></span></div>`;
   const day = (v, k) => html`<div><b>${v}</b><span>${k}</span></div>`;
   return html`<main class="stack">
-    ${s.started ? html`<${Back} title="Goals" />` : html`<div class="head"><h1>Set your trip goals</h1></div>`}
-    <label class="card field">Your first name<input id="rep-name" autocomplete="off" maxlength="14" value=${s.rep} onInput=${(e) => act.name(e.target.value)} /></label>
+    ${s.started ? html`<${Back} title="Goals" />` : html`<div class="head"><h1>${own && s.rep ? s.rep + ', set your trip goals' : 'Set your trip goals'}</h1></div>`}
+    ${own ? null : html`<label class="card field">Your first name<input id="rep-name" autocomplete="off" maxlength="14" value=${s.rep} onInput=${(e) => act.name(e.target.value)} /></label>`}
     <section class="card daily"><h2>Your daily goals</h2><div>
       ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(L.span(g.hours), 'knocking')}${g.testsOn ? day(p.daily.test, 'speed tests') : null}</div></section>
     <h2 class="sect">For the whole trip</h2>
@@ -208,10 +222,10 @@ function Goals({ s, p, act }) {
     <h2 class="sect">For each knocking day</h2>
     <section class="card steps">${Step('first', 'First knock by', L.clock(g.first), 'Earlier', 'Later')}${Step('hours', 'Time knocking', L.span(g.hours))}</section>
     <p class="note">A knocking day is at least 4 hours of knocking. A break of more than ${L.BREAK_MIN} minutes between taps doesn’t count.</p>
-    <p class="note">This version doesn’t save anything. Refreshing or closing the page clears the trip.</p>
+    <p class="note">${!own ? 'This version doesn’t save anything. Refreshing or closing the page clears the trip.' : net === 'waiting' ? 'No signal. Everything is safe on this phone and will save when you’re back online.' : net === 'saving' ? 'Saving' : 'Everything is saved.'}</p>
     ${s.started ? html`
       <button class="main-btn" onClick=${act.nextDay}>Finish day ${s.day} and start day ${s.day + 1}</button>
-      <button class="plain-btn" onClick=${() => (sure ? act.reset() : setSure(true))}>${sure ? 'Tap again to clear this trip' : 'Clear this trip and start over'}</button>`
+      <button class="plain-btn" onClick=${() => (sure ? act.reset() : setSure(true))}>${own ? (sure ? 'Tap again to end this trip' : 'End this trip and start a new one') : sure ? 'Tap again to clear this trip' : 'Clear this trip and start over'}</button>`
     : html`<button class="main-btn start" onClick=${act.start}>Start trip</button>`}
   </main>`;
 }
@@ -255,6 +269,11 @@ function Party({ s, p, close }) {
 }
 
 const root = document.getElementById('app');
-const start = (saved) => render(html`<${App} saved=${saved} />`, root);
-if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+const token = new URLSearchParams(location.search).get('r');
+const start = (saved, Sync) => render(html`<${App} saved=${saved} token=${token} Sync=${Sync} />`, root);
+if (token) {
+  const [{ connect }, { call }] = await Promise.all([import('./sync.js'), import('./api.js')]);
+  start(null, { connect, call });
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+} else if (window.claude?.hot?.ready) window.claude.hot.ready((saved) => start(saved));
 else start(window.claude?.hot?.data);

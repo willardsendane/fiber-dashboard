@@ -18,17 +18,21 @@ export const LIMITS = {
 export const newState = () => ({
   rep: '',
   started: false,
+  trip: null, // id
+  startedAt: null,
   dealPay: DEAL_PAY, // not editable in the app
   goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, hours: 300, useReal: false },
   // testsOn: speed tests have a goal. tests: that goal, or null to match the deals.
   day: 1,
-  taps: [], // { type: 'knock' | 'test' | 'deal', at: milliseconds, day: 1, 2, ... }
+  taps: [], // { id, type: 'knock' | 'test' | 'deal', at: milliseconds, day: 1, 2, ... }
   past: [], // earlier { taps, day }, newest last, for undo
 });
 
 const remember = (s) => s.past.concat({ taps: s.taps, day: s.day }).slice(-50);
 
-export const addTap = (s, type, at) => ({ ...s, past: remember(s), taps: s.taps.concat({ type, at, day: s.day }) });
+export const startTrip = (s, at) => ({ ...s, started: true, trip: crypto.randomUUID(), startedAt: at });
+
+export const addTap = (s, type, at) => ({ ...s, past: remember(s), taps: s.taps.concat({ id: crypto.randomUUID(), type, at, day: s.day }) });
 
 // Takes back the newest tap of one type from today.
 export function removeTap(s, type) {

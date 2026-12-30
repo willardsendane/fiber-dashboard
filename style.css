@@ -59,6 +59,8 @@ svg { display: block; flex: none; }
 .chip[aria-pressed=true] { background: var(--bone); color: var(--ink); }
 .newday { margin-top: 12px; padding: 14px 14px 14px 18px; }
 
+.msg { padding: 24px 6px; }
+
 /* inside pages */
 .head { display: flex; align-items: center; gap: 14px; min-height: 48px; }
 .head h1 { font-size: 26px; line-height: 32px; font-weight: 700; }
@@ -152,3 +154,17 @@ svg { display: block; flex: none; }
 @media (max-width: 359px) { .goal .big { font-size: 46px; } .goal .big.long { font-size: 34px; } .today .num { font-size: 56px; } .stats b { font-size: 20px; } .daily b { font-size: 22px; } }
 @media (max-width: 379px) { .goal { padding-left: 13px; padding-right: 13px; font-size: 15px; } .goal .of { font-size: 16px; } .trip .num { font-size: 25px; } .trip .of, .trip .sand { font-size: 15px; } }
 @media (max-width: 359px) { .goal { font-size: 14px; padding-left: 11px; padding-right: 11px; } .rows .row { font-size: 15px; } .rows b { font-size: 16px; } .goal .sub { white-space: normal; } .trip { padding-left: 14px; padding-right: 14px; } .trip .num { font-size: 22px; } .count { font-size: 14px; } }
+
+/* manager page */
+.rep { padding: 0 16px; }
+.rep > button { width: 100%; min-height: 76px; text-align: left; }
+.rep > button:active { transform: none; }
+.rep > button b { display: block; font-size: 19px; }
+.rep > button .sand { font-size: 15px; }
+.rep > button .num { flex: none; font-size: 24px; }
+.rep > button .of { font-size: 15px; }
+.rep > div { padding: 4px 0 14px; }
+.rep .field, form.card .field { padding: 0; }
+.raised { background: var(--raised); }
+.link { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.copybox { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--track); border-radius: 14px; background: var(--ink); color: var(--sand); font-size: 15px; text-overflow: ellipsis; }
