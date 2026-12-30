@@ -191,7 +191,7 @@ function Goals({ s, p, act }) {
     <section class="card daily"><h2>Your daily goals</h2><div>
       ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(p.daily.test, 'speed tests')}${day(L.span(g.hours), 'knocking')}</div></section>
     <h2 class="sect">For the whole trip</h2>
-    <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span><span class="sand each">at ${L.money(s.dealPay)} a deal</span></div>${Step('days', 'Knocking days', g.days)}${Step('tests', 'Speed tests', g.tests)}</section>
+    <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span></div>${Step('days', 'Knocking days', g.days)}${Step('tests', 'Speed tests', g.tests)}</section>
     <h2 class="sect">What it takes</h2>
     <section class="card pad stack">
       <div class="seg"><button aria-pressed=${String(!p.usingReal)} onClick=${() => act.useReal(false)}>Starting rate</button><button aria-pressed=${String(p.usingReal)} disabled=${p.real === null} onClick=${() => act.useReal(true)}>My real rate</button></div>
