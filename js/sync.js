@@ -20,7 +20,7 @@ export function adopt(s, got) {
   if (!t) return s.started ? { ...newState(), rep, dealPay } : { ...s, rep, dealPay };
   const word = t.word ?? null, countersign = t.countersign ?? null;
   const ids = (list) => list.map((x) => x.id).sort().join();
-  if (s.trip === t.id && s.day === t.day && ids(s.taps) === ids(t.taps) && Object.keys(t.goals).every((k) => t.goals[k] === s.goals[k]) && s.word?.at === word?.at && s.word?.share === word?.share) return { ...s, rep, dealPay, countersign };
+  if (s.trip === t.id && s.day === t.day && ids(s.taps) === ids(t.taps) && Object.keys(t.goals).every((k) => t.goals[k] === s.goals[k]) && s.word?.at === word?.at) return { ...s, rep, dealPay, countersign };
   const blank = newState();
   return { ...blank, rep, dealPay, started: true, trip: t.id, startedAt: t.startedAt, day: t.day, word, countersign, taps: t.taps, goals: { ...blank.goals, ...t.goals } };
 }

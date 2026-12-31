@@ -21,9 +21,13 @@ export const PUSH = [
 ];
 export const FRESH = 'Clean slate. Go get the next one.'; // at zero knocks
 
+// The line a rep signs under. It also comes back after a long run with no deal.
+export const PLEDGE = 'My word means something.';
+// Shown at the end of every day, whatever the result.
+export const EVERY_DAY = 'Control the controllables.';
 // What a rep sees when they end a day. Change the words here.
 export const DAY_END = {
   hit: { lines: ['I am', 'a man of', 'my word.'], text: 'You said it, and you did it.' }, // deal goal reached
-  work: { title: 'You controlled the controllables.', text: 'You put in the work, and the deals follow the work. Keep this up and your goals will be accomplished in no time.' }, // knock goal reached
+  work: { title: 'You put in the work.', text: 'The deals follow the work. Keep this up and your goals will be accomplished in no time.' }, // knock goal reached
   short: { title: 'Today was a letdown.', text: 'Tomorrow is a new chance. Don’t give up on your goals.' }, // neither
 };

@@ -1,15 +1,16 @@
 // "My Word": the promise a rep signs, and the box they sign in.
 import { html, useRef, useState } from './vendor/preact-htm.js';
 import { money } from './logic.js';
+import { PLEDGE } from './content.js';
 
 const many = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const Signature = ({ d, label }) => html`<svg class="sign" viewBox="0 0 320 120" role="img" aria-label=${label}><path pathLength="1" d=${d} /></svg>`;
 
-export const Promise = ({ w, children }) => html`<div class="promise">
+export const Promise = ({ w }) => html`<div class="promise">
   <p>I’m going after <b>${money(w.commission)}</b> this trip.</p>
   <p>That’s <b>${many(w.deals, 'deal')}</b> over <b>${many(w.days, 'day')}</b>, and <b>${many(w.knocks, 'door')}</b> a day.</p>
-  ${children ?? (w.reason ? html`<p>I’m doing this for <b>${w.reason}</b>.</p>` : null)}
-  <p>I won’t negotiate with myself at door 40.</p></div>`;
+  <p>I won’t negotiate with myself at door 40.</p>
+  <p class="pledge">${PLEDGE}</p></div>`;
 
 // onSign gets the drawing as a line, or '' while there is too little to count as a signature.
 export function SignBox({ label, onSign }) {
