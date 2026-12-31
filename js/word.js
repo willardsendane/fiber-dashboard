@@ -1,6 +1,6 @@
 // "My Word": the promise a rep signs, and the box they sign in.
 import { html, useRef, useState } from './vendor/preact-htm.js';
-import { money } from './logic.js';
+import { money, clock } from './logic.js';
 
 const many = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 export const Signature = ({ d, label }) => html`<svg class="sign" viewBox="0 0 320 120" role="img" aria-label=${label}><path pathLength="1" d=${d} /></svg>`;
@@ -8,6 +8,7 @@ export const Signature = ({ d, label }) => html`<svg class="sign" viewBox="0 0 3
 export const Promise = ({ w, children }) => html`<div class="promise">
   <p>I’m going after <b>${money(w.commission)}</b> this trip.</p>
   <p>That’s <b>${many(w.deals, 'deal')}</b> over <b>${many(w.days, 'day')}</b>, and <b>${many(w.knocks, 'door')}</b> a day.</p>
+  ${w.first ? html`<p>My first knock is by <b>${clock(w.first)}</b> every day.</p>` : null}
   ${children ?? (w.reason ? html`<p>I’m doing this for <b>${w.reason}</b>.</p>` : null)}
   <p>I won’t negotiate with myself at door 40.</p></div>`;
 

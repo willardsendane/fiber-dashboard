@@ -1,6 +1,8 @@
 // Goal math and the tap log. No screen code in here.
 
 export const BREAK_MIN = 30; // a gap longer than this between taps is a break, and doesn't count as knocking
+export const DAY_BREAKS = 60; // minutes of breaks planned into every day
+export const TOP_PACE = 40; // knocks an hour. A needed pace above this isn't shown: it would only discourage.
 export const DAY_MIN = 240; // a knocking day is at least 4 hours of knocking
 export const DEAL_PAY = 225; // commission per deal
 export const REAL_RATE_KNOCKS = 100; // knocks needed before a rep's own close rate can be used
@@ -12,7 +14,7 @@ export const LIMITS = {
   tests: [1, 1, 500],
   rate: [1, 1, 50],
   first: [15, 360, 1260], // minutes after midnight
-  hours: [30, 240, 720], // minutes of knocking a day
+  last: [15, 720, 1290],
 };
 
 export const newState = () => ({
@@ -20,10 +22,10 @@ export const newState = () => ({
   started: false,
   trip: null, // id
   startedAt: null,
-  word: null, // the promise the rep signed: { reason, share, sign, at, commission, deals, days, knocks }
+  word: null, // the promise the rep signed: { reason, share, sign, at, commission, deals, days, knocks, first, last }
   countersign: null, // the manager's signature under it
   dealPay: DEAL_PAY, // not editable in the app
-  goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, hours: 300, useReal: false },
+  goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, last: 1200, useReal: false },
   // testsOn: speed tests have a goal. tests: that goal, or null to match the deals.
   day: 1,
   taps: [], // { id, type: 'knock' | 'test' | 'deal', at: milliseconds, day: 1, 2, ... }
@@ -35,7 +37,7 @@ const remember = (s) => s.past.concat({ taps: s.taps, day: s.day }).slice(-50);
 // Signing starts the trip. The numbers are kept as signed, even if the goals change later.
 export function signWord(s, { reason, share, sign }, at) {
   const p = plan(s);
-  return startTrip({ ...s, word: { reason: reason.trim().replace(/[.\s]+$/, ''), share, sign, at, commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock } }, at);
+  return startTrip({ ...s, word: { reason: reason.trim().replace(/[.\s]+$/, ''), share, sign, at, commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock, first: s.goals.first, last: lastGoal(s) } }, at);
 }
 // How a day went: 'hit' (deal goal reached, and commission with it), 'work' (knock goal reached) or 'short'.
 export function dayResult(s) {
@@ -61,9 +63,42 @@ export const nextDay = (s) => ({ ...s, past: remember(s), day: s.day + 1 });
 
 export function stepGoal(s, key, dir) {
   const [by, low, high] = LIMITS[key];
-  const from = key === 'tests' ? testGoal(s) : s.goals[key];
-  return { ...s, goals: { ...s.goals, [key]: Math.min(high, Math.max(low, from + by * dir)) } };
+  const from = key === 'tests' ? testGoal(s) : key === 'last' ? lastGoal(s) : s.goals[key];
+  let to = Math.min(high, Math.max(low, from + by * dir));
+  // The first and last knock stay far enough apart to leave an hour of knocking after breaks.
+  if (key === 'first') to = Math.min(to, lastGoal(s) - DAY_BREAKS - 60);
+  if (key === 'last') to = Math.max(to, s.goals.first + DAY_BREAKS + 60);
+  return { ...s, goals: { ...s.goals, [key]: to } };
 }
+
+// Trips started before there was a last knock goal had a time knocking goal instead.
+export const lastGoal = (s) => s.goals.last ?? Math.min(LIMITS.last[2], s.goals.first + (s.goals.hours ?? 300) + DAY_BREAKS);
+// Minutes of knocking the day leaves room for, from first to last knock without breaks.
+export const dayMinutes = (s, first = s.goals.first) => lastGoal(s) - first - DAY_BREAKS;
+// Knocks an hour that reach the daily knock goal for a given first knock.
+export const dayPace = (s, first) => up(plan(s).daily.knock / (dayMinutes(s, first) / 60));
+// What one more hour at the planned pace is worth in commission, to the nearest $25.
+export const hourWorth = (s) => { const p = plan(s); return Math.round((dayPace(s) * (p.rate / 100) * s.dealPay) / 25) * 25; };
+
+export const clockMin = (ms) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+
+// Knocks an hour from here to reach today's goal by the last knock. Null when there is nothing useful to say.
+// Time since the newest tap counts as a break until the next tap, so the number holds still while a rep rests.
+export function paceNeeded(s, now) {
+  const left = plan(s).daily.knock - count(s.taps, 'knock', s.day), first = firstKnock(s.taps, s.day);
+  if (left <= 0 || isNewDate(s, now)) return null;
+  let free;
+  if (first === null) free = dayMinutes(s, Math.max(s.goals.first, clockMin(now)));
+  else {
+    const rested = Math.max(0, (now - first) / 60000 - minutes(s.taps.filter((t) => t.at >= first), s.day));
+    free = lastGoal(s) - clockMin(now) - Math.max(0, DAY_BREAKS - rested);
+  }
+  const pace = free >= 15 ? up(left / (free / 60)) : Infinity;
+  return pace <= Math.max(TOP_PACE, dayPace(s)) ? pace : null;
+}
+
+// Days whose first knock came by the goal.
+export const onTimeDays = (s, goal) => Array.from({ length: s.day }, (_, i) => firstKnock(s.taps, i + 1)).filter((at) => at !== null && clockMin(at) <= goal).length;
 
 // Every calculated number rounds up to a whole one. The tiny offset stops 5.000000001 becoming 6.
 export const up = (x) => Math.ceil(x - 1e-9) + 0; // + 0 turns -0 into 0
@@ -129,5 +164,5 @@ export function isNewDate(s, now) {
 
 export const money = (x) => '$' + up(x).toLocaleString('en-US');
 export const clock = (min) => ((Math.floor(min / 60) + 11) % 12) + 1 + ':' + String(min % 60).padStart(2, '0') + (min < 720 ? ' AM' : ' PM');
-export const clockAt = (ms) => { const d = new Date(ms); return clock(d.getHours() * 60 + d.getMinutes()); };
+export const clockAt = (ms) => clock(clockMin(ms));
 export const span = (min) => (min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm');
