@@ -111,9 +111,9 @@ test('speed test goal is optional and starts at the number of deals', () => {
 });
 
 test('signing starts the trip and keeps the numbers as signed', () => {
-  let s = L.signWord(L.newState(), { reason: ' my kids. ', share: false, sign: 'M1 1L9 9' }, T0);
+  let s = L.signWord(L.newState(), 'M1 1L9 9', T0);
   assert.ok(s.started && s.trip);
-  assert.deepEqual({ ...s.word }, { reason: 'my kids', share: false, sign: 'M1 1L9 9', at: T0, commission: 6000, deals: 27, days: 6, knocks: 75 });
+  assert.deepEqual({ ...s.word }, { sign: 'M1 1L9 9', at: T0, commission: 6000, deals: 27, days: 6, knocks: 75, first: 840, last: 1200 });
   s = L.stepGoal(s, 'commission', 1);
   assert.equal(s.word.commission, 6000);
 });

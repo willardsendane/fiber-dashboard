@@ -1,7 +1,7 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import * as L from './logic.js';
 import { Promise as Word, Signature, SignBox } from './word.js';
-import { TIPS, PUSH, FRESH, DAY_END, shortDay } from './content.js';
+import { TIPS, PUSH, FRESH, DAY_END, shortDay, EVERY_DAY, PLEDGE } from './content.js';
 
 const KINDS = {
   knock: { page: 'knocks', name: 'Knocks', button: 'Knock', aria: 'Log a knock', d: 'M10 39V7a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v32M5 39h34M28 21v4' },
@@ -68,9 +68,7 @@ function App({ saved, token, Sync }) {
     step: (key, dir) => setS((q) => L.stepGoal(q, key, dir)),
     testsOn: (on) => setS((q) => ({ ...q, goals: { ...q.goals, testsOn: on } })),
     useReal: (on) => setS((q) => ({ ...q, goals: { ...q.goals, useReal: on } })),
-    name: (rep) => setS((q) => ({ ...q, rep })),
     sign(word) { setS((q) => L.signWord(q, word, Date.now())); go(''); scrollTo(0, 0); },
-    share: (on) => setS((q) => ({ ...q, word: { ...q.word, share: on } })),
     endDay() { setEnding(true); scrollTo(0, 0); },
     keepGoing() { setEnding(false); go(''); },
     lastDay() { setEnding(false); go('finish'); scrollTo(0, 0); },
@@ -108,7 +106,7 @@ function Main({ s, p, now, act, last, net }) {
     </div>
     <${Pace} s=${s} p=${p} now=${now} />
     <${Streak} since=${since} knocks=${L.count(s.taps, 'knock')} />
-    ${s.word && L.longRun(s) ? html`<section class="card pad comeback"><p class="sand">You gave your word. You’re doing this for</p><p class="why">${s.word.reason}</p><${Signature} d=${s.word.sign} label="Your signature" /></section>` : null}
+    ${s.word && L.longRun(s) ? html`<section class="card pad comeback"><p class="sand">You signed this</p><p class="why">${PLEDGE}</p><${Signature} d=${s.word.sign} label="Your signature" /></section>` : null}
     <section class="card logs" aria-label="Log a door">
       ${TYPES.map((k) => html`<div>
         <button class="log ${k}" aria-label=${KINDS[k].aria} onClick=${() => act.log(k)}>
@@ -214,18 +212,17 @@ function details(kind, s, p, now, day, isToday) {
   ];
 }
 
-// The last step before a trip: the rep reads their numbers, says why, and signs.
-function Sign({ s, p, act, own }) {
-  const [reason, setReason] = useState(''), [share, setShare] = useState(false), [sign, setSign] = useState('');
-  const w = { commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock, first: s.goals.first }, ready = reason.trim() && sign;
+// The last step before a trip: the rep reads their numbers and signs.
+function Sign({ s, p, act }) {
+  const [sign, setSign] = useState('');
+  const w = { commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock, first: s.goals.first };
   return html`<main class="stack">
     <div class="head"><button class="round" aria-label="Back to goals" onClick=${() => go('goals')}><${Icon} d="m15 5-7 7 7 7" size=22 w=2.5 /></button><h1>My Word</h1></div>
     <section class="card pad stack">
-      <${Word} w=${w}><label>I’m doing this for<input id="reason" autocomplete="off" maxlength="80" placeholder="my family, a down payment" value=${reason} onInput=${(e) => setReason(e.target.value)} /></label></${Word}>
+      <${Word} w=${w} />
       <${SignBox} label=${s.rep.trim() ? `Signed, ${s.rep.trim()}` : 'Sign with your finger'} onSign=${setSign} />
     </section>
-    ${own ? html`<label class="card row pad"><span>Show my reason to my manager<span class="sand small">Your manager’s page leaves it out unless you turn this on.</span></span><input class="switch" type="checkbox" role="switch" checked=${share} onChange=${(e) => setShare(e.target.checked)} /></label>` : null}
-    <button class="main-btn" disabled=${!ready} onClick=${() => act.sign({ reason, share, sign })}>${ready ? 'I’m in. Start my trip' : !reason.trim() ? 'Finish the line above' : 'Sign to start'}</button>
+    <button class="main-btn" disabled=${!sign} onClick=${() => act.sign(sign)}>${sign ? 'I’m in. Start my trip' : 'Sign to start'}</button>
   </main>`;
 }
 
@@ -255,8 +252,8 @@ function DayEnd({ s, p, now, act }) {
     : html`<h1>${when(say.title)}</h1>`}
     ${say.good ? html`<p class="lead">${say.good}</p>` : null}
     <p class="lead">${when(say.text)}</p>
+    <h2 class="every">${EVERY_DAY}</h2>
     <section class="card rows">${rows.map(([k, did, goal, ok]) => html`<div class="row"><span>${k}</span><b>${did}<span class="of">${k === 'First knock' ? 'goal' : 'of'} ${goal}</span>${ok ? html`<span class="tick" role="img" aria-label="Goal reached"><${Icon} d="m5 13 4.5 4.5L19 7" size=18 w=3 /></span>` : html`<span class="tick" />`}</b></div>`)}</section>
-    ${how !== 'hit' && s.word ? html`<p class="lead">You’re doing this for <b>${s.word.reason}</b>.</p>` : null}
     <div class="stack"><button class="main-btn" onClick=${last ? act.lastDay : act.nextDay}>${last ? 'See how the trip went' : `Get ready for day ${s.day + 1}`}</button>
       ${last ? html`<button class="plain-btn" onClick=${act.nextDay}>Add another day</button>` : null}
       <button class="plain-btn" onClick=${act.keepGoing}>I’m not done yet</button></div>
@@ -272,7 +269,7 @@ function Finish({ s, p, act, own }) {
     <${Back} title="How this trip went" />
     <section class="card pad stack">
       <table class="versus"><thead><tr><td /><th>${s.word ? 'I signed' : 'Goal'}</th><th>I did</th></tr></thead><tbody>${rows.map(([k, a, b]) => html`<tr><th>${k}</th><td>${a}</td><td><b>${b}</b></td></tr>`)}</tbody></table>
-      ${s.word ? html`<p>I did this for <b>${s.word.reason}</b>.</p><div class="ending"><${Signed} s=${s} /></div>` : null}
+      ${s.word ? html`<div class="ending"><${Signed} s=${s} /></div>` : null}
       <p class="sand">${kept ? 'You hit the number you signed for.' : deals ? `${many(deals, 'deal')} you didn’t have before this trip. Bring what worked to the next one.` : 'No deals yet. The doors you knocked still count toward the next trip.'}</p>
     </section>
     <button class="main-btn" onClick=${() => (sure ? act.reset() : setSure(true))}>${sure ? (own ? 'Tap again to end this trip' : 'Tap again to clear this trip') : 'End this trip'}</button>
@@ -287,11 +284,9 @@ function Goals({ s, p, act, net, own }) {
   const day = (v, k) => html`<div><b>${v}</b><span>${k}</span></div>`;
   return html`<main class="stack">
     ${s.started ? html`<${Back} title="Goals" />` : html`<div class="head"><h1>${own && s.rep ? s.rep + ', set your trip goals' : 'Set your trip goals'}</h1></div>`}
-    ${own ? null : html`<label class="card field">Your first name<input id="rep-name" autocomplete="off" maxlength="14" value=${s.rep} onInput=${(e) => act.name(e.target.value)} /></label>`}
     <section class="card daily"><h2>Your daily goals</h2><div>
       ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(pace, 'an hour')}${g.testsOn ? day(p.daily.test, 'speed tests') : null}</div></section>
-    ${s.started && s.word ? html`<section class="card pad stack"><h2>My Word</h2><${Word} w=${s.word} /><${Signed} s=${s} />
-      ${own ? html`<label class="row"><span>Show my reason to my manager</span><input class="switch" type="checkbox" role="switch" checked=${s.word.share} onChange=${(e) => act.share(e.target.checked)} /></label>` : null}</section>` : null}
+    ${s.started && s.word ? html`<section class="card pad stack"><h2>My Word</h2><${Word} w=${s.word} /><${Signed} s=${s} /></section>` : null}
     <h2 class="sect">For the whole trip</h2>
     <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span></div>${Step('days', 'Knocking days', g.days)}</section>
     <section class="card extra">

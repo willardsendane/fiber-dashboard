@@ -22,7 +22,7 @@ export const newState = () => ({
   started: false,
   trip: null, // id
   startedAt: null,
-  word: null, // the promise the rep signed: { reason, share, sign, at, commission, deals, days, knocks, first, last }
+  word: null, // the promise the rep signed: { sign, at, commission, deals, days, knocks, first, last }
   countersign: null, // the manager's signature under it
   dealPay: DEAL_PAY, // not editable in the app
   goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, last: 1200, useReal: false },
@@ -35,9 +35,9 @@ export const newState = () => ({
 const remember = (s) => s.past.concat({ taps: s.taps, day: s.day }).slice(-50);
 
 // Signing starts the trip. The numbers are kept as signed, even if the goals change later.
-export function signWord(s, { reason, share, sign }, at) {
+export function signWord(s, sign, at) {
   const p = plan(s);
-  return startTrip({ ...s, word: { reason: reason.trim().replace(/[.\s]+$/, ''), share, sign, at, commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock, first: s.goals.first, last: lastGoal(s) } }, at);
+  return startTrip({ ...s, word: { sign, at, commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock, first: s.goals.first, last: lastGoal(s) } }, at);
 }
 // How a day went: 'hit' (deal goal reached, and commission with it), 'work' (knock goal reached) or 'short'.
 export function dayResult(s) {

@@ -19,7 +19,7 @@ function App() {
 function Door({ code, enter }) {
   const [say, setSay] = useState(''), [busy, setBusy] = useState(false);
   const submit = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); hideKeyboard();
     const pass = new FormData(e.target).get('password');
     if (code && pass.length < 10) return setSay('Use at least 10 characters.');
     setBusy(true); setSay('');
@@ -61,6 +61,7 @@ function Reps({ session, leave }) {
   </main>`;
 }
 
+const hideKeyboard = () => document.activeElement?.blur();
 const pay = (form) => { const n = Number(form.get('pay')); return Number.isInteger(n) && n >= 1 && n <= 10000 ? n : 0; };
 const Fields = ({ name, dealPay }) => html`<label class="field">Name<input name="name" autocomplete="off" maxlength="40" value=${name} required /></label>
   <label class="field">Commission per deal, in dollars<input name="pay" type="number" inputmode="numeric" min="1" max="10000" step="1" value=${dealPay} required /></label>`;
@@ -68,7 +69,7 @@ const Fields = ({ name, dealPay }) => html`<label class="field">Name<input name=
 function Rep({ r, open, toggle, save, renew, back }) {
   const [done, setDone] = useState(''), [sure, setSure] = useState(''), [sign, setSign] = useState(''), t = r.trip;
   const submit = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); hideKeyboard();
     const f = new FormData(e.target), name = f.get('name').trim(), n = pay(f);
     if (name && n && (await save(r, { p_name: name, p_deal_pay: n }))) setDone('Saved');
   };
@@ -94,7 +95,7 @@ function Rep({ r, open, toggle, save, renew, back }) {
 
 function Add({ add, first }) {
   const [open, setOpen] = useState(first);
-  const submit = async (e) => { e.preventDefault(); const f = new FormData(e.target), name = f.get('name').trim(), n = pay(f); if (name && n && (await add(name, n))) setOpen(false); };
+  const submit = async (e) => { e.preventDefault(); hideKeyboard(); const f = new FormData(e.target), name = f.get('name').trim(), n = pay(f); if (name && n && (await add(name, n))) setOpen(false); };
   return open ? html`<form class="card pad stack" onSubmit=${submit}><h2>Add a rep</h2><${Fields} name="" dealPay=${newState().dealPay} /><button class="main-btn">Add rep</button></form>`
     : html`<button class="main-btn" onClick=${() => setOpen(true)}>Add a rep</button>`;
 }
