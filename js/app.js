@@ -298,9 +298,6 @@ function Goals({ s, p, act, net, own }) {
   const day = (v, k) => html`<div><b>${v}</b><span>${k}</span></div>`;
   return html`<main class="stack">
     ${s.started ? html`<${Back} title="Goals" />` : html`<div class="head"><h1>${own && s.rep ? s.rep + ', set your trip goals' : 'Set your trip goals'}</h1></div>`}
-    <section class="card daily"><h2>Your daily goals</h2><div>
-      ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(L.span(g.hours), 'knocking')}${g.testsOn ? day(p.daily.test, 'speed tests') : null}</div></section>
-    ${s.started && s.word ? html`<section class="card pad stack"><h2>My Word</h2><${Word} w=${s.word} /><${Signed} s=${s} /></section>` : null}
     <h2 class="sect">For the whole trip</h2>
     <section class="card steps">${Step('commission', 'Commission', L.money(g.commission))}<div class="row step"><span><span class="sand">Deals to get there</span><span class="num">${p.trip.deal}</span></span></div>${Step('days', 'Knocking days', g.days)}</section>
     <section class="card extra">
@@ -308,6 +305,9 @@ function Goals({ s, p, act, net, own }) {
       ${more ? html`<div><label class="row"><span>Set a speed test goal</span><input class="switch" type="checkbox" role="switch" checked=${g.testsOn} onChange=${(e) => act.testsOn(e.target.checked)} /></label>
         ${g.testsOn ? Step('tests', 'Speed tests', L.testGoal(s)) : null}</div>` : null}
     </section>
+    <section class="card daily"><h2>Your daily goals</h2><div>
+      ${day(L.money(p.money), 'commission')}${day(p.daily.deal, 'deals')}${day(p.daily.knock, 'knocks')}${day(L.clock(g.first), 'first knock')}${day(L.span(g.hours), 'knocking')}${g.testsOn ? day(p.daily.test, 'speed tests') : null}</div></section>
+    ${s.started && s.word ? html`<section class="card pad stack"><h2>My Word</h2><${Word} w=${s.word} /><${Signed} s=${s} /></section>` : null}
     <h2 class="sect">What it takes</h2>
     <section class="card pad stack">
       <div class="seg"><button aria-pressed=${String(!p.usingReal)} onClick=${() => act.useReal(false)}>Starting rate</button><button aria-pressed=${String(p.usingReal)} disabled=${p.real === null} onClick=${() => act.useReal(true)}>My real rate</button></div>
