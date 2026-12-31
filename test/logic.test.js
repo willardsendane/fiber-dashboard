@@ -133,3 +133,22 @@ test('a day is hit by deals, work by knocks, or short', () => {
   assert.equal(L.dayResult(run(s, 'k'.repeat(74))), 'short');
   assert.equal(L.dayResult(L.nextDay(run(s, 'ddddd'))), 'short'); // each day counts alone
 });
+
+test('trip blocks fill with knocks, and a day with the deal goal hit is full', () => {
+  let s = run(L.newState(), 'ddddd');
+  s = run(L.nextDay(s), 'k'.repeat(30));
+  const b = L.dayBlocks(s);
+  assert.equal(b.length, 6);
+  assert.deepEqual(b[0], { day: 1, hit: true, now: false, full: 1 });
+  assert.deepEqual(b[1], { day: 2, hit: false, now: true, full: 0.4 });
+  assert.equal(b[2].full, 0);
+});
+
+test('one dot per knock, and big goals share a dot', () => {
+  assert.deepEqual(L.knockDots(75, 31), { each: 1, total: 75, lit: 31, cols: 16 });
+  assert.equal(L.knockDots(75, 90).lit, 75);
+  const big = L.knockDots(900, 13);
+  assert.equal(big.each, 6);
+  assert.equal(big.lit, 2);
+  assert.ok(big.total <= 160);
+});

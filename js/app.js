@@ -88,21 +88,21 @@ function Main({ s, p, now, act, last, net }) {
   const n = Object.fromEntries(TYPES.map((k) => [k, L.count(s.taps, k, s.day)]));
   const tripDeals = L.count(s.taps, 'deal'), earned = tripDeals * s.dealPay, since = L.sinceDeal(s.taps);
   const left = p.daily.knock - n.knock;
-  const card = (type, title, sub) => html`<button class="card goal" onClick=${() => go(KINDS[type].page)}>
+  const card = (type, title, progress, sub) => html`<button class="card goal" onClick=${() => go(KINDS[type].page)}>
     <span class="row">${title}<${More} /></span>
-    <span class="num big ${n[type] > 99 ? 'long' : ''}">${n[type]}<span class="of">of ${p.daily[type]}</span></span>
-    <span class="bar"><i style=${{ width: pct(n[type], p.daily[type]) }} /></span>
+    <span class="num big">${n[type]}<span class="of">of ${p.daily[type]}</span></span>
+    ${progress}
     <span class="sub">${sub}</span></button>`;
   return html`<main>
     <h1 class="sr">Today, day ${s.day}</h1>
-    <button class="card trip" aria-label="${L.money(earned)} of ${L.money(s.goals.commission)} this trip. Open goals" onClick=${() => go('goals')}>
+    <button class="card trip" aria-label="${L.money(earned)} of ${L.money(s.goals.commission)} this trip. Day ${s.day} of ${Math.max(s.day, s.goals.days)}. Open goals" onClick=${() => go('goals')}>
       <span class="row"><span class="num">${L.money(earned)}<span class="of">of ${L.money(s.goals.commission)}</span></span><span class="sand">${tripDeals} of ${many(p.trip.deal, 'deal')}</span></span>
-      <span class="bar"><i style=${{ width: pct(earned, s.goals.commission) }} /></span>
+      <span class="blocks">${L.dayBlocks(s).map((b) => html`<span key=${b.day} class=${b.now ? 'now' : ''}><i class=${b.hit ? 'hit' : ''} style=${{ width: b.full * 100 + '%' }} /></span>`)}</span>
     </button>
     ${L.isNewDate(s, now) ? html`<div class="card row newday"><span>Is this a new day of knocking?</span><button class="main-btn small" onClick=${act.endDay}>Finish day ${s.day}</button></div>` : null}
     <div class="goals">
-      ${card('deal', 'Daily deal goal', L.money(n.deal * s.dealPay) + ' of ' + L.money(p.money))}
-      ${card('knock', 'Daily knock goal', left > 0 ? left + ' to go' : left < 0 ? -left + ' past your goal' : 'Goal hit')}
+      ${card('deal', 'Daily deal goal', html`<span class="bar"><i style=${{ width: pct(n.deal, p.daily.deal) }} /></span>`, L.money(n.deal * s.dealPay) + ' of ' + L.money(p.money))}
+      ${card('knock', 'Daily knock goal', html`<${Dots} goal=${p.daily.knock} done=${n.knock} fresh=${last.type === 'knock' ? last.n : 0} />`, left > 0 ? left + ' to go' : left < 0 ? -left + ' past your goal' : 'Goal hit')}
     </div>
     <${Pace} s=${s} p=${p} now=${now} />
     <${Streak} since=${since} knocks=${L.count(s.taps, 'knock')} />
@@ -110,7 +110,7 @@ function Main({ s, p, now, act, last, net }) {
     <section class="card logs" aria-label="Log a door">
       ${TYPES.map((k) => html`<div>
         <button class="log ${k}" aria-label=${KINDS[k].aria} onClick=${() => act.log(k)}>
-          ${last.type === k ? html`<span class="flash" key=${last.n} />` : null}
+          ${last.type === k ? html`<span class="flash" key=${last.n}><i /><i /></span>` : null}
           <${Icon} d=${KINDS[k].d} size=48 w=2.6 box=44 />${KINDS[k].button}</button>
         <button class="count" aria-label="${n[k]} today. Open ${KINDS[k].name.toLowerCase()}" onClick=${() => go(KINDS[k].page)}><span class="num">${n[k]}</span>today<${Icon} d="m9 5 7 7-7 7" /></button>
       </div>`)}
@@ -130,6 +130,14 @@ function Pace({ s, p, now }) {
   const goal = `${p.daily.knock} by ${L.clock(L.lastGoal(s))}`;
   return html`<section class="card streak"><span class="num">${pace}</span>
     <div><b>${pace === 1 ? 'knock' : 'knocks'} an hour</b><span class="sand">${started ? `from here gets you to ${goal}` : L.clockMin(now) <= s.goals.first ? `from ${L.clock(s.goals.first)} gets you to ${goal}` : `starting now gets you to ${goal}`}</span></div></section>`;
+}
+
+// Each knock lights the next dot. fresh changes with every new knock, so the newest dot glows.
+function Dots({ goal, done, fresh }) {
+  const { total, lit, cols } = L.knockDots(goal, done), at = (i) => ({ cx: (i % cols) * 10 + 5, cy: Math.floor(i / cols) * 10 + 5 });
+  return html`<svg class="dots" viewBox="0 0 ${cols * 10} ${Math.ceil(total / cols) * 10}" aria-hidden="true">
+    ${Array.from({ length: total }, (_, i) => html`<circle key=${i} ...${at(i)} r="3.6" class=${i < lit ? 'lit' : ''} />`)}
+    ${fresh && lit && done <= goal ? html`<circle key=${'glow' + fresh} ...${at(lit - 1)} r="3.6" class="glow" />` : null}</svg>`;
 }
 
 // Knocks since the last deal, with a push that changes every few doors.
