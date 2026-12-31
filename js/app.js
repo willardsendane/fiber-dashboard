@@ -1,15 +1,19 @@
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import * as L from './logic.js';
 import { Promise as Word, Signature, SignBox } from './word.js';
-import { TIPS, PUSH, FRESH, DAY_END, EVERY_DAY, PLEDGE } from './content.js';
+import { TIPS, PUSH, FRESH, DAY_END, EVERY_DAY, PLEDGE, VIDEOS } from './content.js';
 
 const KINDS = {
   knock: { page: 'knocks', name: 'Knocks', button: 'Knock', aria: 'Log a knock', d: 'M10 39V7a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v32M5 39h34M28 21v4' },
-  test: { page: 'speed-tests', name: 'Speed tests', button: 'Speed test', aria: 'Log a speed test', d: 'M4 17c10-10 26-10 36 0M10 24c7-6.5 17-6.5 24 0M16 31c3.5-3 8.5-3 12 0M22 37.5v.1' },
+  follow: { page: 'follow-ups', name: 'Follow-ups set', button: 'Follow-up set', aria: 'Log a follow-up set', one: 'a follow-up', d: 'M9 9h26a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3zM6 18h32M15 5v8M29 5v8M16 28l4.5 4.5L29 24' },
   deal: { page: 'deals', name: 'Deals', button: 'Deal', aria: 'Log a deal', d: 'M22 5v34M31 12c-2-3-5-4-9-4-5 0-9 2-9 7 0 9 19 4 19 14 0 5-5 7-10 7s-8-2-10-5' },
+  // Small wins, in the second row.
+  test: { page: 'speed-tests', name: 'Speed tests', button: 'Speed test', aria: 'Log a speed test', one: 'a speed test', d: 'M4 17c10-10 26-10 36 0M10 24c7-6.5 17-6.5 24 0M16 31c3.5-3 8.5-3 12 0M22 37.5v.1' },
+  phone: { page: 'phone-numbers', name: 'Phone numbers', button: 'Phone number', aria: 'Log a phone number you got', one: 'a phone number', d: 'M14 4h16a3 3 0 0 1 3 3v30a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM19 34h6' },
+  bill: { page: 'current-bills', name: 'Current bills', button: 'Current bill', aria: 'Log learning what they pay now', one: 'a current bill', d: 'M10 5h24v34l-4-3-4 3-4-3-4 3-4-3-4 3zM17 15h10M17 23h10' },
 };
-const TYPES = Object.keys(KINDS);
-const PAGES = ['goals', 'word', 'finish', ...TYPES.map((k) => KINDS[k].page)];
+const TYPES = Object.keys(KINDS), MAIN = ['knock', 'follow', 'deal'], SMALL = ['test', 'phone', 'bill'];
+const PAGES = ['goals', 'word', 'finish', 'motivation', ...TYPES.map((k) => KINDS[k].page)];
 
 const Icon = ({ d, size = 16, w = 2.2, box = 24 }) => html`<svg width=${size} height=${size} viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width=${w} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 const More = () => html`<span class="sand"><${Icon} d="m9 5 7 7-7 7" /></span>`;
@@ -80,7 +84,7 @@ function App({ saved, token, Sync }) {
   if (net === 'dead') return html`<main class="stack msg"><h1>This link isn’t working</h1><p>Ask your manager to send you a new one.</p></main>`;
   if (net === 'loading' || net === 'offline') return html`<main class="stack msg"><h1>${net === 'loading' ? 'Loading your trip' : 'No signal'}</h1>${net === 'offline' ? html`<p>Your trip will load when you’re back online.</p><button class="main-btn" onClick=${() => link.current.refresh()}>Try again</button>` : null}</main>`;
   return html`
-    ${s.started && ending ? html`<${DayEnd} ...${props} />` : !s.started && page === 'word' ? html`<${Sign} ...${props} />` : s.started && page === 'finish' ? html`<${Finish} ...${props} />` : !s.started || page === 'goals' ? html`<${Goals} ...${props} />` : kind ? html`<${Metric} key=${kind} kind=${kind} ...${props} />` : html`<${Main} ...${props} />`}
+    ${s.started && ending ? html`<${DayEnd} ...${props} />` : !s.started && page === 'word' ? html`<${Sign} ...${props} />` : s.started && page === 'finish' ? html`<${Finish} ...${props} />` : !s.started || page === 'goals' ? html`<${Goals} ...${props} />` : page === 'motivation' ? html`<${Motivation} />` : kind ? html`<${Metric} key=${kind} kind=${kind} ...${props} />` : html`<${Main} ...${props} />`}
     ${party ? html`<${Party} key=${party} s=${s} p=${p} close=${() => setParty(0)} />` : null}`;
 }
 
@@ -107,20 +111,24 @@ function Main({ s, p, now, act, last, net }) {
     <${Streak} since=${since} knocks=${L.count(s.taps, 'knock')} />
     ${s.word && L.longRun(s) ? html`<section class="card pad comeback"><p class="sand">You signed this</p><p class="why">${PLEDGE}</p><${Signature} d=${s.word.sign} label="Your signature" /></section>` : null}
     <section class="card logs" aria-label="Log a door">
-      ${TYPES.map((k) => html`<div>
-        <button class="log ${k}" aria-label=${KINDS[k].aria} onClick=${() => act.log(k)}>
-          ${last.type === k ? html`<span class="flash" key=${last.n}><i /><i /></span>` : null}
-          <${Icon} d=${KINDS[k].d} size=48 w=2.6 box=44 />${KINDS[k].button}</button>
-        <button class="count" aria-label="${n[k]} today. Open ${KINDS[k].name.toLowerCase()}" onClick=${() => go(KINDS[k].page)}><span class="num">${n[k]}</span>today<${Icon} d="m9 5 7 7-7 7" /></button>
-      </div>`)}
+      ${MAIN.map((k) => html`<${Tap} key=${k} k=${k} n=${n[k]} last=${last} log=${act.log} />`)}
+      ${SMALL.map((k) => html`<${Tap} key=${k} k=${k} n=${n[k]} last=${last} log=${act.log} small />`)}
     </section>
     <div class="row after"><span aria-live="polite">${last.text || 'Tap to log it'}</span>
       <button class="undo" disabled=${!s.past.length} onClick=${act.undo}><${Icon} d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" size=18 w=2.6 />Undo</button></div>
     ${net === 'waiting' ? html`<p class="note">No signal. Your taps are safe on this phone and will save when you’re back online.</p>` : null}
+    <button class="plain-btn motivate" onClick=${() => go('motivation')}><${Icon} d="M7 5l12 7-12 7z" size=18 w=2.4 />Need some motivation?</button>
     <button class="plain-btn" onClick=${act.endDay}>End day ${s.day}</button>
     <${Training} />
   </main>`;
 }
+
+// A button that logs one, with today's count under it. The count opens that page.
+const Tap = ({ k, n, last, log, small }) => html`<div class=${small ? 'mini' : ''}>
+  <button class="log ${k}" aria-label=${KINDS[k].aria} onClick=${() => log(k)}>
+    ${last.type === k ? html`<span class="flash" key=${last.n}><i /><i /></span>` : null}
+    <${Icon} d=${KINDS[k].d} size=${small ? 24 : 48} w=${small ? 3 : 2.6} box=44 />${KINDS[k].button}</button>
+  <button class="count" aria-label="${n} today. Open ${KINDS[k].name.toLowerCase()}" onClick=${() => go(KINDS[k].page)}><span class="num">${n}</span>today<${Icon} d="m9 5 7 7-7 7" /></button></div>`;
 
 // Each knock lights the next dot. fresh changes with every new knock, so the newest dot glows.
 function Dots({ goal, done, fresh }) {
@@ -135,6 +143,21 @@ function Streak({ since, knocks }) {
   const n = since ?? knocks;
   return html`<section class="card streak"><span class="num">${n}</span>
     <div><b>${n === 1 ? 'knock' : 'knocks'} ${since === null ? 'toward your first deal' : 'since your last deal'}</b><span class="sand">${n ? PUSH[Math.floor((n - 1) / 5) % PUSH.length] : FRESH}</span></div></section>`;
+}
+
+// A video plays inside the app where the page allows it. Elsewhere, such as the practice link, it opens YouTube.
+function Motivation() {
+  const [i, setI] = useState(() => Math.floor(Math.random() * VIDEOS.length)), v = VIDEOS[i], embed = self === top;
+  const watch = 'https://www.youtube.com/watch?v=' + v.id;
+  return html`<main class="stack">
+    <${Back} title="Motivation" />
+    ${embed ? html`<iframe key=${v.id} class="video" src=${`https://www.youtube-nocookie.com/embed/${v.id}?playsinline=1&rel=0`} title=${v.title} referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen />` : null}
+    <h2>${v.title}</h2>
+    ${embed ? null : html`<a class="main-btn" href=${watch} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>`}
+    ${VIDEOS.length > 1 ? html`<button class="plain-btn" onClick=${() => setI((i + 1) % VIDEOS.length)}>Show me another</button>` : null}
+    ${embed ? html`<p class="note">Needs a signal. If it won’t play here, <a href=${watch} target="_blank" rel="noopener noreferrer">open it on YouTube</a>.</p>` : null}
+    <button class="main-btn" onClick=${() => go('')}>Back to the doors</button>
+  </main>`;
 }
 
 function Training() {
@@ -152,7 +175,7 @@ const Back = ({ title }) => html`<div class="head"><button class="round" aria-la
 
 function Metric({ kind, s, p, now, act }) {
   const [picked, setPicked] = useState(s.day);
-  const day = Math.min(picked, s.day), isToday = day === s.day, goal = p.daily[kind];
+  const day = Math.min(picked, s.day), isToday = day === s.day, goal = p.daily[kind] ?? 0;
   const days = Array.from({ length: Math.max(s.goals.days, s.day) }, (_, i) => i + 1);
   const per = days.map((d) => L.count(s.taps, kind, d));
   const total = L.count(s.taps, kind), done = per.slice(0, s.day);
@@ -195,10 +218,10 @@ function details(kind, s, p, now, day, isToday) {
       ['First knock', first ? L.clockAt(first) : 'Goal ' + L.clock(s.goals.first)],
     ];
   }
-  if (kind === 'test') return [
-    ['Knocks that get a speed test', oneIn(all('knock'), all('test'))],
-    ['Speed tests per deal', all('deal') ? L.up(all('test') / all('deal')) : 'No deals yet'],
-    ...(p.trip.test ? [...(isToday ? [['Left to hit today’s goal', Math.max(0, p.daily.test - on('test'))]] : []), ['Left to hit the trip goal', Math.max(0, p.trip.test - all('test'))]] : []),
+  if (kind !== 'deal') return [
+    [`Knocks that get ${KINDS[kind].one}`, oneIn(all('knock'), all(kind))],
+    [KINDS[kind].name + ' per deal', all('deal') ? L.up(all(kind) / all('deal')) : 'No deals yet'],
+    ...(kind === 'test' && p.trip.test ? [...(isToday ? [['Left to hit today’s goal', Math.max(0, p.daily.test - on('test'))]] : []), ['Left to hit the trip goal', Math.max(0, p.trip.test - all('test'))]] : []),
   ];
   return [
     [isToday ? 'Commission today' : 'Commission that day', L.money(on('deal') * s.dealPay) + ' of ' + L.money(p.money)],
@@ -233,6 +256,7 @@ function DayEnd({ s, p, now, act }) {
   const rows = [
     ...(how === 'work' ? [] : [['Deals', on('deal'), p.daily.deal, on('deal') >= p.daily.deal]]),
     ['Knocks', on('knock'), p.daily.knock, on('knock') >= p.daily.knock],
+    ...(on('follow') ? [['Follow-ups set', on('follow'), null, true]] : []),
     ...(p.daily.test ? [['Speed tests', on('test'), p.daily.test, on('test') >= p.daily.test]] : []),
     ['Time knocking', L.span(min), L.span(s.goals.hours), min >= s.goals.hours],
     ['First knock', first ? L.clockAt(first) : 'None', L.clock(s.goals.first), !!first && mins <= s.goals.first],
@@ -243,7 +267,7 @@ function DayEnd({ s, p, now, act }) {
     : html`<h1>${when(say.title)}</h1>`}
     <p class="lead">${when(say.text)}</p>
     <h2 class="every">${EVERY_DAY}</h2>
-    <section class="card rows">${rows.map(([k, did, goal, ok]) => html`<div class="row"><span>${k}</span><b>${did}<span class="of">${k === 'First knock' ? 'goal' : 'of'} ${goal}</span>${ok ? html`<span class="tick" role="img" aria-label="Goal reached"><${Icon} d="m5 13 4.5 4.5L19 7" size=18 w=3 /></span>` : html`<span class="tick" />`}</b></div>`)}</section>
+    <section class="card rows">${rows.map(([k, did, goal, ok]) => html`<div class="row"><span>${k}</span><b>${did}${goal === null ? null : html`<span class="of">${k === 'First knock' ? 'goal' : 'of'} ${goal}</span>`}${ok ? html`<span class="tick" role="img" aria-label="Goal reached"><${Icon} d="m5 13 4.5 4.5L19 7" size=18 w=3 /></span>` : html`<span class="tick" />`}</b></div>`)}</section>
     <div class="stack"><button class="main-btn" onClick=${last ? act.lastDay : act.nextDay}>${last ? 'See how the trip went' : `Get ready for day ${s.day + 1}`}</button>
       ${last ? html`<button class="plain-btn" onClick=${act.nextDay}>Add another day</button>` : null}
       <button class="plain-btn" onClick=${act.keepGoing}>I’m not done yet</button></div>
@@ -335,7 +359,7 @@ function Party({ s, p, close }) {
   const n = L.count(s.taps, 'deal', s.day), left = p.daily.deal - n, rep = s.rep.trim();
   return html`<button class="party" aria-label="Deal logged. Close" onClick=${close}>
     ${Array.from({ length: 22 }, (_, i) => html`<span class="cash" style=${{ left: ((i * 21) % 97) - 12 + '%', width: 110 + ((i * 37) % 70) + 'px', animation: `${i % 2 ? 'washA' : 'washB'} ${1.3 + ((i * 13) % 9) / 10}s cubic-bezier(.35,.1,.7,.9) ${(i % 11) * 0.09}s backwards` }}>${CASH}</span>`)}
-    <span class="bill"><${Bill} name=${((rep || 'Rep') + ' bucks').toUpperCase()} /></span>
+    <span class="bucks"><${Bill} name=${((rep || 'Rep') + ' bucks').toUpperCase()} /></span>
     <strong>Deal ${n}!</strong>
     <em>${L.money(n * s.dealPay)} today${left > 0 ? `, ${left} more to hit your goal` : '. Daily goal hit!'}</em></button>`;
 }

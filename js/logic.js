@@ -26,7 +26,7 @@ export const newState = () => ({
   goals: { commission: 6000, days: 6, testsOn: false, tests: null, rate: 7, first: 840, hours: 300, useReal: false },
   // testsOn: speed tests have a goal. tests: that goal, or null to match the deals.
   day: 1,
-  taps: [], // { id, type: 'knock' | 'test' | 'deal', at: milliseconds, day: 1, 2, ... }
+  taps: [], // { id, type: 'knock' | 'follow' | 'deal' | 'test' | 'phone' | 'bill', at: milliseconds, day: 1, 2, ... }
   past: [], // earlier { taps, day }, newest last, for undo
 });
 

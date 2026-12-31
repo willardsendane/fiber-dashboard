@@ -31,3 +31,9 @@ export const DAY_END = {
   work: { title: 'You put in the work.', text: 'The deals follow the work. Keep this up and your goals will be accomplished in no time.' }, // knock goal reached
   short: { title: 'Today was a letdown.', text: 'Tomorrow is a new chance. Don’t give up on your goals.' }, // neither
 };
+
+// Videos behind "Need some motivation?". id is the part after v= in the YouTube address.
+export const VIDEOS = [
+  { id: 'mgmVOuLgFB0', title: 'Why Do We Fall' },
+  { id: 'lsSC2vx7zFQ', title: 'How Bad Do You Want It?' },
+];
