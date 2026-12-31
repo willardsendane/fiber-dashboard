@@ -38,9 +38,22 @@ export function signWord(s, sign, at) {
   return startTrip({ ...s, word: { sign, at, commission: s.goals.commission, deals: p.trip.deal, days: s.goals.days, knocks: p.daily.knock } }, at);
 }
 // How a day went: 'hit' (deal goal reached, and commission with it), 'work' (knock goal reached) or 'short'.
-export function dayResult(s) {
-  const p = plan(s), on = (k) => count(s.taps, k, s.day);
+export function dayResult(s, day = s.day) {
+  const p = plan(s), on = (k) => count(s.taps, k, day);
   return on('deal') >= p.daily.deal ? 'hit' : on('knock') >= p.daily.knock ? 'work' : 'short';
+}
+// One block per knocking day for the trip bar: how full it is (0 to 1) and whether the deal goal was hit.
+export function dayBlocks(s) {
+  const goal = plan(s).daily.knock;
+  return Array.from({ length: Math.max(s.goals.days, s.day) }, (_, i) => {
+    const day = i + 1, hit = day <= s.day && dayResult(s, day) === 'hit';
+    return { day, hit, now: day === s.day, full: hit ? 1 : Math.min(1, count(s.taps, 'knock', day) / goal) };
+  });
+}
+// Dots for the daily knock goal: one per knock, unless the goal is too big to draw that way.
+export function knockDots(goal, done) {
+  const each = up(goal / 160), total = up(goal / each);
+  return { each, total, lit: Math.min(total, Math.floor(done / each)), cols: Math.min(24, Math.max(10, up(Math.sqrt(total * 3.2)))) };
 }
 // A long run: twice the knocks a deal usually takes.
 export const longRun = (s) => (sinceDeal(s.taps) ?? count(s.taps, 'knock')) >= plan(s).knocksPerDeal * 2;
