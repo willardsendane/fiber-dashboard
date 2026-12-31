@@ -46,3 +46,9 @@ export function shortDay(d) {
     : `You were ${many(d.left, 'knock')} from your goal. ${next}, one more street gets you there.`;
   return { title: d.last ? 'You’ve got more in you.' : 'Tomorrow’s a fresh start.', good, text: fix };
 }
+
+// Videos behind "Need some motivation?". id is the part after v= in the YouTube address.
+export const VIDEOS = [
+  { id: 'mgmVOuLgFB0', title: 'Why Do We Fall' },
+  { id: 'lsSC2vx7zFQ', title: 'How Bad Do You Want It?' },
+];

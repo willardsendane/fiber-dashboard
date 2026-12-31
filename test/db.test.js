@@ -104,3 +104,11 @@ test('no function deletes or updates without a filter, which Supabase refuses fr
   assert.ok(rows.length > 5);
   for (const { proname, prosrc } of rows) for (const part of prosrc.split(';')) if (/\b(delete from|update private)/i.test(part)) assert.match(part, /\bwhere\b/i, proname);
 });
+
+test('every kind of tap saves, and an unknown one is refused', async () => {
+  const [a] = await reps(), trip = id(), start = Date.now() + 120000, types = ['knock', 'follow', 'deal', 'test', 'phone', 'bill'];
+  const send = (list) => call('rep_save', { p_token: a.token, p_trip: { id: trip, startedAt: start, day: 1, goals }, p_taps: list.map((type, i) => ({ id: id(), type, at: now + i, day: 1 })) });
+  await send(types);
+  assert.deepEqual((await db.query('select type from private.taps where trip_id = $1 order by at', [trip])).rows.map((r) => r.type), types);
+  await assert.rejects(send(['other']), /taps_type_check/);
+});
